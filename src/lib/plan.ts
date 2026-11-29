@@ -273,7 +273,7 @@ export function levelFor(xp: number) {
   return { level: idx + 1, name: cur.name, next: next?.min ?? null, progress, toNext: next ? next.min - xp : 0 };
 }
 
-export const XP = { task: 10, checkin: 15, workout: 25, analysis: 20, photo: 5 };
+export const XP = { task: 10, checkin: 15, workout: 25, analysis: 20, photo: 5, moduleAction: 5, habit: 5, challengeDay: 5 };
 
 /** Simple, transparent importance heuristic for display (not a judgment of the user). */
 export function importanceOf(t: PlanTask): "high" | "medium" | "low" {

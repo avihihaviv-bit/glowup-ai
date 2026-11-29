@@ -153,3 +153,9 @@ input[type="range"] {
 @media (prefers-reduced-motion: reduce) {
   .scanline { animation: none; opacity: 0; }
 }
+
+/* Grid items default to min-width:auto and grow to their longest unbreakable content
+   (truncated text, chips), which widens the whole page on phones. */
+.grid > * {
+  min-width: 0;
+}

@@ -28,6 +28,7 @@ import type {
 } from "./types";
 import { addDays, dateKey } from "./utils";
 import type { AdvisorPref, AdviceEntry } from "./advisor";
+import type { CatalogProduct, Challenge, EveningRoutine, FoodPrefs, GroceryItem, Habit, JournalEntry, Meal, MealSlot, ModuleAdviceRecord, ModuleId, MoodEntry, PostureEntry, PracticeEntry, Reminder, ScheduleBlock, SleepEntry, WeeklyGoal, WorkoutTemplate } from "./life";
 import type { AdvisorCat } from "@/data/advisor";
 import { tasksForDate, XP } from "./plan";
 import { clearImages, deleteImage } from "./images";
@@ -73,6 +74,35 @@ interface State {
   advisorCat: AdvisorCat;
   advisorPrefs: Partial<Record<AdvisorCat, AdvisorPref>>;
   adviceHistory: AdviceEntry[];
+  // ---- lifestyle modules ----
+  sleepLog: Record<string, SleepEntry>;
+  sleepGoal: { bed: string; wake: string };
+  eveningRoutines: EveningRoutine[];
+  sleepEnv: string[];
+  water: Record<string, number[]>;
+  cupMl: number;
+  meals: Meal[];
+  foodPrefs: FoodPrefs;
+  mealPlan: Record<string, Partial<Record<MealSlot, string>>>;
+  groceries: GroceryItem[];
+  workoutTemplates: WorkoutTemplate[];
+  trainingCalendar: Record<string, string>;
+  postureLog: Record<string, PostureEntry>;
+  moods: Record<string, MoodEntry>;
+  journal: JournalEntry[];
+  reminders: Reminder[];
+  remindersFired: Record<string, string[]>;
+  habits: Habit[];
+  habitLog: Record<string, string[]>;
+  weeklyGoals: WeeklyGoal[];
+  challenges: Challenge[];
+  schedule: ScheduleBlock[];
+  catalog: CatalogProduct[];
+  practice: PracticeEntry[];
+  confidenceDone: Record<string, string>;
+  moduleDone: Record<string, string[]>;
+  favs: string[];
+  moduleAdvice: Partial<Record<ModuleId, ModuleAdviceRecord>>;
 }
 
 export interface BodyMetric {
@@ -107,6 +137,10 @@ interface Actions {
   setAdvisorCat: (c: AdvisorCat) => void;
   setAdvisorPref: (c: AdvisorCat, p: AdvisorPref) => void;
   addAdvice: (a: AdviceEntry) => void;
+  /** Generic updater for the lifestyle modules (keeps the store API small). */
+  patch: (fn: (s: State) => Partial<State>) => void;
+  toggleModuleDone: (key: string, date?: string) => void;
+  toggleFav: (key: string) => void;
   removeAdvice: (id: string) => void;
   toggleTipFavorite: (id: string) => void;
   toggleTipHidden: (id: string) => void;
@@ -202,6 +236,34 @@ const initial: State = {
   advisorCat: "fragrance",
   advisorPrefs: {},
   adviceHistory: [],
+  sleepLog: {},
+  sleepGoal: { bed: "23:00", wake: "07:00" },
+  eveningRoutines: [],
+  sleepEnv: [],
+  water: {},
+  cupMl: 250,
+  meals: [],
+  foodPrefs: { diet: "omnivore", allergies: [], avoid: [], likes: [], goal: "balanced" },
+  mealPlan: {},
+  groceries: [],
+  workoutTemplates: [],
+  trainingCalendar: {},
+  postureLog: {},
+  moods: {},
+  journal: [],
+  reminders: [],
+  remindersFired: {},
+  habits: [],
+  habitLog: {},
+  weeklyGoals: [],
+  challenges: [],
+  schedule: [],
+  catalog: [],
+  practice: [],
+  confidenceDone: {},
+  moduleDone: {},
+  favs: [],
+  moduleAdvice: {},
 };
 
 export const useStore = create<State & Actions>()(
@@ -254,6 +316,13 @@ export const useStore = create<State & Actions>()(
         set((s) => ({ fragrances: s.fragrances.some((x) => x.id === f.id) ? s.fragrances.map((x) => (x.id === f.id ? f : x)) : [f, ...s.fragrances] })),
       removeFragrance: (id) =>
         set((s) => ({ fragrances: s.fragrances.filter((x) => x.id !== id), fragranceLog: s.fragranceLog.filter((l) => l.fragranceId !== id) })),
+      patch: (fn) => set((s) => fn(s)),
+      toggleModuleDone: (key, date = dateKey()) =>
+        set((s) => {
+          const cur = s.moduleDone[date] ?? [];
+          return { moduleDone: { ...s.moduleDone, [date]: cur.includes(key) ? cur.filter((k) => k !== key) : [...cur, key] } };
+        }),
+      toggleFav: (key) => set((s) => ({ favs: s.favs.includes(key) ? s.favs.filter((k) => k !== key) : [...s.favs, key] })),
       setAdvisorCat: (advisorCat) => set({ advisorCat }),
       setAdvisorPref: (c, p) => set((s) => ({ advisorPrefs: { ...s.advisorPrefs, [c]: p } })),
       addAdvice: (a) => set((s) => ({ adviceHistory: [a, ...s.adviceHistory].slice(0, 30) })),
@@ -406,10 +475,16 @@ export function dayScore(
   };
 }
 
-export function computeXP(s: Pick<State, "completions" | "checkins" | "workouts" | "analyses" | "photos">) {
+export function computeXP(s: Pick<State, "completions" | "checkins" | "workouts" | "analyses" | "photos"> & Partial<Pick<State, "moduleDone" | "habitLog" | "challenges">>) {
   const tasks = Object.values(s.completions).reduce((a, b) => a + b.length, 0);
+  const moduleActions = Object.values(s.moduleDone ?? {}).reduce((a, b) => a + b.length, 0);
+  const habits = Object.values(s.habitLog ?? {}).reduce((a, b) => a + b.length, 0);
+  const challengeDays = (s.challenges ?? []).reduce((a, c) => a + c.log.length, 0);
   return (
     tasks * XP.task +
+    moduleActions * XP.moduleAction +
+    habits * XP.habit +
+    challengeDays * XP.challengeDay +
     Object.keys(s.checkins).length * XP.checkin +
     s.workouts.length * XP.workout +
     s.analyses.length * XP.analysis +
@@ -417,8 +492,8 @@ export function computeXP(s: Pick<State, "completions" | "checkins" | "workouts"
   );
 }
 
-export function computeStreak(s: Pick<State, "completions" | "checkins">) {
-  const active = (d: string) => (s.completions[d]?.length ?? 0) > 0 || Boolean(s.checkins[d]);
+export function computeStreak(s: Pick<State, "completions" | "checkins"> & Partial<Pick<State, "moduleDone" | "habitLog">>) {
+  const active = (d: string) => (s.completions[d]?.length ?? 0) > 0 || Boolean(s.checkins[d]) || (s.moduleDone?.[d]?.length ?? 0) > 0 || (s.habitLog?.[d]?.length ?? 0) > 0;
   let day = dateKey();
   if (!active(day)) day = addDays(day, -1); // today not done yet doesn't break the streak
   let streak = 0;

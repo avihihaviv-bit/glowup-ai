@@ -2,7 +2,7 @@
 
 Legend: ✅ implemented and tested · 🟡 partial · ⚙️ needs external configuration · ⬜ not started
 
-Last updated after: Phase 6 (progress center: weekly report, habit heatmap, scan history, photo quality coach).
+Last updated after: 12 lifestyle modules + unified dashboard.
 
 ## Blue redesign roadmap
 | Phase | Status |
@@ -17,6 +17,26 @@ Last updated after: Phase 6 (progress center: weekly report, habit heatmap, scan
 User-entered body measurements (weight, measured body-fat % for adults, circumferences) with trend chart: ✅. Nothing is estimated from photos and there are no weight targets.
 
 Product & fragrance advisor (/advisor): saved preferences per category (fragrance, deodorant, skin, hair, body, oral), free-text keyword detection, rules-based advice from a curated knowledge base plus the user's own items, AI advice ⚙️ with ANTHROPIC_API_KEY, advice history: ✅
+
+## Lifestyle & self-improvement modules (12)
+Every module has a dedicated page with: daily actions (counted on the dashboard, in XP and streaks), searchable tips with favorites, education with verified sources, a personal AI recommendation (rules-based fallback, cross-module context), reminders, progress charts, and local persistence. Hub: `/life`; dashboard widget "החיים שלך היום".
+
+| Module | Route | Highlights | Status |
+|---|---|---|---|
+| Sleep & recovery | /sleep | bed/wake log, schedule, 5/10/20-min evening routine builder + runner, morning energy journal, consistency charts, environment checklist | ✅ |
+| Nutrition | /nutrition | meal log from food table (USDA reference values) + Open Food Facts search, meal photo estimate (labeled, AI), 15 recipes, weekly planner, grocery list, preferences, history; no deficits for minors | ✅ ⚙️ photo needs AI |
+| Hydration | /hydration | tracker, adjustable cup, range by age/training/weather (not a fixed target), history | ✅ |
+| Fitness & training | /training | today's workout from calendar, 13-exercise library with technique, planner, 14-day calendar, history, recovery | ✅ |
+| Posture & mobility | /posture | timed mobility routines, 12 stretches, desk checklist, hourly desk reminders, stiffness journal | ✅ |
+| Stress & relaxation | /stress | mood/stress/energy check-in (support card + ERAN 1201 on low mood), 3 breathing patterns, relaxation routines, private journal | ✅ |
+| Vitamins & supplements | /vitamins | 12 nutrients (NIH ODS RDA/UL, foods, safety), questions for a professional, label guide; never recommends supplements | ✅ |
+| Personal hygiene | /hygiene | daily checklist, shower routines, deodorant guide, laundry/nail cycles, product list | ✅ |
+| Style & fashion | /fashion | wardrobe incl. shoes/accessories, weather-aware suggestion, event outfits, color check | ✅ |
+| Confidence & communication | /confidence | daily challenge, 15 graded challenges, AI role-play practice, 1-minute speaking timer, body language, wins journal | ✅ ⚙️ role-play needs AI |
+| Habits & discipline | /habits | custom habits with streaks, schedule, weekly goals, challenges, 6-week calendar, XP and 12 achievements | ✅ |
+| Products | /products | unified catalog (own + scanned + skin + fragrances), Open Beauty Facts lookup, owned/wishlist, compare 3, user-entered prices only | ✅ |
+
+Not implemented: push notifications while the app is fully closed (needs a Web Push server); reminders work while the app is open (in-app + browser notification).
 
 ## Multi-provider AI router (src/lib/ai/router)
 | Item | Status | Notes |

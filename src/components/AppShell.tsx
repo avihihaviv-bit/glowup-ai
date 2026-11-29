@@ -1,5 +1,6 @@
 "use client";
 import { UpdateBanner } from "./UpdateBanner";
+import { ReminderEngine } from "./life/ReminderEngine";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -36,6 +37,17 @@ import {
   ScanBarcode,
   Siren,
   type LucideIcon,
+  LayoutGrid,
+  Moon,
+  Salad,
+  GlassWater,
+  Activity,
+  PersonStanding,
+  Wind,
+  Pill,
+  ShowerHead,
+  ListChecks,
+  ShoppingBag,
 } from "lucide-react";
 import { useStore, computeXP, computeStreak } from "@/lib/store";
 import { levelFor } from "@/lib/plan";
@@ -52,6 +64,7 @@ export const NAV_GROUPS: { key: string; items: NavItem[] }[] = [
     key: "nav.group.main",
     items: [
       { href: "/", key: "nav.home", icon: LayoutDashboard },
+      { href: "/life", key: "nav.life", icon: LayoutGrid },
       { href: "/concerns", key: "nav.concerns", icon: HeartHandshake },
       { href: "/coach", key: "nav.coach", icon: MessageCircleHeart },
       { href: "/plan", key: "nav.plan", short: "nav.planShort", icon: CalendarCheck },
@@ -65,6 +78,23 @@ export const NAV_GROUPS: { key: string; items: NavItem[] }[] = [
       { href: "/hair", key: "nav.hair", icon: Scissors },
       { href: "/barber", key: "nav.barber", icon: IdCard },
       { href: "/fitness", key: "nav.fitness", icon: Dumbbell },
+    ],
+  },
+  {
+    key: "nav.group.life",
+    items: [
+      { href: "/sleep", key: "nav.sleep", icon: Moon },
+      { href: "/nutrition", key: "nav.nutrition", icon: Salad },
+      { href: "/hydration", key: "nav.hydration", icon: GlassWater },
+      { href: "/training", key: "nav.training", icon: Activity },
+      { href: "/posture", key: "nav.posture", icon: PersonStanding },
+      { href: "/stress", key: "nav.stress", icon: Wind },
+      { href: "/vitamins", key: "nav.vitamins", icon: Pill },
+      { href: "/hygiene", key: "nav.hygiene", icon: ShowerHead },
+      { href: "/fashion", key: "nav.fashion", icon: Shirt },
+      { href: "/confidence", key: "nav.confidence", icon: MessageCircleHeart },
+      { href: "/habits", key: "nav.habits", icon: ListChecks },
+      { href: "/products", key: "nav.products", icon: ShoppingBag },
     ],
   },
   {
@@ -138,6 +168,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="glow-bg min-h-dvh">
       <Sidebar path={path} />
       <UpdateBanner />
+      <ReminderEngine />
       <main className={cn("transition-[padding] duration-300", collapsed ? "lg:ps-[88px]" : "lg:ps-72")}>
         <TopBar />
         <motion.div
@@ -286,15 +317,21 @@ function useNotifications() {
   const concerns = useStore((s) => s.concerns);
   const scans = useStore((s) => s.scans);
   const plan = useStore((s) => s.plan);
+  const reminders = useStore((s) => s.reminders);
+  const fired = useStore((s) => s.remindersFired);
   return useMemo(() => {
     const out: { id: string; text: string; href: string }[] = [];
+    for (const id of fired[dateKey()] ?? []) {
+      const r = reminders.find((x) => x.id === id);
+      if (r) out.push({ id: `rem-${r.id}`, text: `⏰ ${r.title}`, href: r.href });
+    }
     if (!checkins[dateKey()]) out.push({ id: "checkin", text: t("notif.checkin"), href: "/" });
     if (concerns.some((c) => !c.analysis)) out.push({ id: "concern", text: t("notif.concern"), href: "/concerns" });
     if (!scans.length) out.push({ id: "scan", text: t("notif.scan"), href: "/face" });
     if (!plan) out.push({ id: "plan", text: t("notif.plan"), href: "/plan" });
     if (!loading && !aiEnabled) out.push({ id: "demo", text: t("notif.demo"), href: "/settings" });
     return out;
-  }, [t, checkins, concerns, scans, plan, aiEnabled, loading]);
+  }, [t, checkins, concerns, scans, plan, aiEnabled, loading, reminders, fired]);
 }
 
 function NotificationBell() {

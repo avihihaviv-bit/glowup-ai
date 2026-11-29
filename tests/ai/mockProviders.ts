@@ -27,7 +27,7 @@ export interface Mock {
   script: (provider: string, items: Scripted[]) => void;
   models: Record<string, { id: string; vision?: boolean }[] | null>;
   answer: (provider: string) => unknown;
-  setAnswer: (fn: (provider: string) => unknown) => void;
+  setAnswer: (fn: (provider: string, body?: Record<string, unknown>) => unknown) => void;
   close: () => Promise<void>;
   clear: () => void;
 }
@@ -50,7 +50,7 @@ async function readBody(req: IncomingMessage) {
 export async function startMock(): Promise<Mock> {
   const queues: Record<string, Scripted[]> = {};
   const seen: Seen[] = [];
-  let answerFn = (p: string): unknown => ({ answer: `hi from ${p}` });
+  let answerFn = (p: string, _body?: Record<string, unknown>): unknown => ({ answer: `hi from ${p}` });
   const mock = {} as Mock;
   mock.models = { gemini: null, groq: null, openrouter: null };
 
@@ -73,7 +73,7 @@ export async function startMock(): Promise<Mock> {
     seen.push({ provider, path, model, key, body });
     const item = queues[provider]?.shift();
     const streaming = path.includes("streamGenerateContent") || body.stream === true;
-    const text = JSON.stringify(answerFn(provider));
+    const text = JSON.stringify(answerFn(provider, body));
 
     if (item && "hang" in item) {
       await new Promise((r) => setTimeout(r, item.hang));
@@ -131,12 +131,12 @@ export async function startMock(): Promise<Mock> {
     seen,
     script: (p: string, items: Scripted[]) => (queues[p] = [...(queues[p] ?? []), ...items]),
     answer: (p: string) => answerFn(p),
-    setAnswer: (fn: (p: string) => unknown) => (answerFn = fn),
+    setAnswer: (fn: (p: string, b?: Record<string, unknown>) => unknown) => (answerFn = fn),
     close: () => new Promise<void>((r) => server.close(() => r())),
     clear: () => {
       seen.length = 0;
       for (const k of Object.keys(queues)) delete queues[k];
-      answerFn = (p: string) => ({ answer: `hi from ${p}` });
+      answerFn = (p: string, _b?: Record<string, unknown>) => ({ answer: `hi from ${p}` });
       mock.models = { gemini: null, groq: null, openrouter: null };
     },
   });

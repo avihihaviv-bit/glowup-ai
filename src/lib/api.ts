@@ -1,4 +1,5 @@
 "use client";
+import { lifeSummary } from "./moduleContext";
 import { useEffect, useState } from "react";
 import type { Profile } from "./types";
 import { useStore, computeStreak, dayScore } from "./store";
@@ -102,8 +103,12 @@ export function progressContext() {
     favoriteTips: s.tipFavorites.slice(0, 10),
     oralToday: s.oral[today] ?? null,
     location: s.location?.name ?? null,
+    // all 12 lifestyle modules, summarized (no journal text, no photos)
+    lifestyle: lifeSummary(s),
+    activeHabits: s.habits.filter((h) => !h.archived).map((h) => h.title).slice(0, 10),
+    foodPrefs: s.foodPrefs,
   };
-  return JSON.stringify(ctx);
+  return JSON.stringify(ctx).slice(0, 3900);
 }
 
 export async function streamCoach(

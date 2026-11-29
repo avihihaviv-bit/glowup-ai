@@ -31,8 +31,10 @@ import { CheckinModal } from "@/components/CheckinModal";
 import { WeeklyBars } from "@/components/charts";
 import { PrioritiesCard } from "@/components/Priorities";
 import { FaceVisual } from "@/components/FaceVisual";
+import { LifeSummaryCard } from "@/components/life/LifeWidgets";
 
 const WIDGETS = [
+  { id: "life", label: "החיים שלך היום" },
   { id: "priorities", label: "3 העדיפויות שלך" },
   { id: "weekly", label: "עקביות שבועית" },
   { id: "recentScan", label: "סריקה אחרונה" },
@@ -190,6 +192,8 @@ export default function Dashboard() {
           </Card>
         </Link>
       )}
+
+      {show("life") && <LifeSummaryCard />}
 
       {/* TODAY + SIDE WIDGETS */}
       <div className="grid gap-5 lg:grid-cols-3">

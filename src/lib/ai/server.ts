@@ -5,6 +5,8 @@ import type { z } from "zod";
 import {
   ConcernAnalysisSchema,
   AdviceSchema,
+  ModuleAdviceSchema,
+  MealEstimateSchema,
   type AdviceRequestT,
   FaceScanReportSchema,
   SkinScanSchema,
@@ -211,6 +213,7 @@ ${SAFETY_RULES}
 - התאם את ההמלצות להתקדמות של המשתמש (נתונים למטה). חגוג הצלחות, ותן התאמות כשמשהו לא עובד.
 - אם המשתמש מבקש משימות — הצע 2-4 משימות מוגדרות היטב, ואמור לו שאפשר ללחוץ "צור משימות להיום" כדי להוסיף אותן לרשימה.
 - כשאתה לא בטוח — אמור זאת. בשאלות רפואיות — הפנה לאיש מקצוע.
+- הנתונים כוללים 12 מודולים (שינה, תזונה, שתייה, כושר, יציבה, סטרס, ויטמינים, היגיינה, סטייל, ביטחון, הרגלים, מוצרים). חבר ביניהם כשזה רלוונטי: למשל שינה מעטה משפיעה על עצימות האימון, אימונים משפיעים על התאוששות ושתייה, ואירוע קרוב משפיע על לבוש ובושם. לבני נוער: בלי דיאטות וגירעון קלורי. לא ממליצים על תוספים.
 
 ${profileText(profile)}
 נתוני התקדמות עדכניים: ${context}
@@ -308,4 +311,40 @@ export async function adviseProducts(input: AdviceRequestT) {
 ${input.owned.length ? input.owned.map((o) => "- " + o).join("\n") : "(אין)"}
 ${profileText(input.profile)}`;
   return parseWith(AdviceSchema, ADVISOR_SYSTEM + langRule(input.profile), [{ type: "text", text }], "medium", { task: "advisor" });
+}
+
+const MODULE_RULES: Record<string, string> = {
+  sleep: "שינה: אל תאבחן הפרעות שינה ואל תמליץ על תרופות או מלטונין. הפנה לרופא/ה בנחירות עם הפסקות נשימה או נדודי שינה ממושכים.",
+  nutrition: "תזונה: בלי דיאטות קיצוניות, צומות או ספירת קלוריות אגרסיבית. אם המשתמש מתחת לגיל 18: אסור גירעון קלורי, דיאטה מגבילה או תוכנית ירידה במשקל; הדגש צמיחה, אנרגיה, חלבון, מגוון וארוחות סדירות. כבד אלרגיות והעדפות.",
+  hydration: "שתייה: אל תיתן יעד קשיח אחד. תן טווח שמתחשב בגיל, מזג אוויר ופעילות. הזהר מפני שתייה מוגזמת בזמן קצר.",
+  fitness: "כושר: התאם לגיל ולרמה. טכניקה בטוחה לפני משקל. בלי חומרים לשיפור ביצועים, בלי עומסים מסוכנים. לבני נוער: פעילות מגוונת ובטוחה.",
+  posture: "יציבה: אל תבטיח שינוי מבני קבוע ואל תאבחן. כאב מתמשך, נימול או חולשה: הפניה לאיש מקצוע.",
+  stress: "סטרס: תומך ולא מאבחן. אל תציע אבחנות נפשיות. אם יש סימני מצוקה, הצע לדבר עם אדם קרוב ועם איש מקצוע, וציין את ער״ן 1201 ובחירום 101.",
+  vitamins: "ויטמינים: מידע לימודי בלבד. אסור להמליץ על תוסף, מינון, מגה-דוזות, הורמונים או חומרים לשיפור ביצועים. הדגש מקורות מזון ושאלות לאיש מקצוע.",
+  hygiene: "היגיינה: מעשי, לא מבייש. הזעה מוגזמת או ריח שלא עובר: הפניה לרופא/ה.",
+  style: "סטייל: העדפה אישית, בלי שיפוט על גוף או מראה. השתמש בפריטים שיש למשתמש ובאירועים הקרובים.",
+  confidence: "ביטחון: בלי שיפוט על אישיות או מראה. מופנמות אינה בעיה. צעדים קטנים והדרגתיים.",
+  habits: "הרגלים: מעט הרגלים קטנים, בלי ענישה על פספוס.",
+  products: "מוצרים: רק סוגי מוצרים, בלי שמות מותגים, מחירים, זמינות או ביקורות.",
+};
+
+export async function moduleAdvice(input: { module: string; question?: string; context: string; profile?: unknown }) {
+  const system = `אתה GLOWUP AI, מאמן שיפור אישי. אתה נותן המלצות קצרות, אישיות ומעשיות למודול "${input.module}", על בסיס הנתונים שהמשתמש תיעד. הנתונים כוללים גם מידע ממודולים אחרים (שינה, אימונים, סטרס, תזונה, אירועים) והשתמש בו כשזה רלוונטי.
+${SAFETY_RULES}
+${MODULE_RULES[input.module] ?? ""}
+- אל תמציא נתונים שלא הופיעו. אם חסר מידע, אמור מה כדאי לתעד.
+- productTypes: סוגי מוצרים כלליים בלבד.${langRule(input.profile)}`;
+  const text = `נתוני המשתמש:\n${input.context}\n${profileText(input.profile)}\n${input.question ? `שאלת המשתמש: ${input.question}` : "תן את ההמלצה האישית להיום ולשבוע הקרוב."}`;
+  return parseWith(ModuleAdviceSchema, system, [{ type: "text", text }], "low", { task: `module-${input.module}`, tier: "balanced" });
+}
+
+export async function estimateMeal(image: { mediaType: "image/jpeg" | "image/png" | "image/webp"; data: string }, profile?: unknown) {
+  const age = (profile as { age?: number } | undefined)?.age;
+  const system = `אתה מעריך ארוחות מתמונה עבור יומן תזונה. זו הערכה בלבד: גודל מנה, שמן, רטבים ומרכיבים נסתרים לא נראים בבירור, ולכן ציין אי-ודאות והורד ביטחון כשצריך. אל תציג את המספרים כמדויקים.
+אם התמונה לא מציגה אוכל בבירור: recognizable=false ורשימות ריקות.
+suggestions: תומכות ולא מגבילות (להוסיף ירק, מקור חלבון, שתייה). ${age !== undefined && age < 18 ? "המשתמש מתחת לגיל 18: אסור להציע להפחית קלוריות או לדלג על ארוחות." : "בלי המלצות לדיאטה קיצונית."}${langRule(profile)}`;
+  return parseWith(MealEstimateSchema, system, [
+    { type: "image", source: { type: "base64", media_type: image.mediaType, data: image.data } },
+    { type: "text", text: "הערך את הארוחה בתמונה." },
+  ], "low", { task: "meal-scan", tier: "balanced" });
 }

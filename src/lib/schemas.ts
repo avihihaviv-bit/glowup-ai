@@ -372,3 +372,48 @@ export const AdviceRequest = z.object({
   profile: z.lazy(() => ProfileContext).optional(),
 });
 export type AdviceRequestT = z.infer<typeof AdviceRequest>;
+
+// ---------- Lifestyle modules ----------
+export const MODULE_IDS_Z = ["sleep", "nutrition", "hydration", "fitness", "posture", "stress", "vitamins", "hygiene", "style", "confidence", "habits", "products"] as const;
+
+export const ModuleAdviceSchema = z.object({
+  summary: z.string().describe("2-3 sentences, personal, based on the user's data"),
+  actions: z.array(z.object({ title: z.string(), why: z.string(), minutes: z.number().describe("0 if not timed") })).describe("2-5 concrete actions for today/this week"),
+  routine: z.array(z.object({ step: z.string(), minutes: z.number() })).describe("Optional short routine; empty if not relevant"),
+  tips: z.array(z.string()).describe("1-4 short educational tips"),
+  cautions: z.array(z.string()).describe("Safety notes and when to see a professional; empty if none"),
+  productTypes: z.array(z.string()).describe("Generic product TYPES only (no brands, no prices); empty if not relevant"),
+});
+export type ModuleAdviceAI = z.infer<typeof ModuleAdviceSchema>;
+
+export const ModuleAIRequest = z.object({
+  module: z.enum(MODULE_IDS_Z),
+  question: z.string().max(500).optional(),
+  context: z.string().max(4000),
+  profile: z.lazy(() => ProfileContext).optional(),
+});
+
+export const MealEstimateSchema = z.object({
+  recognizable: z.boolean().describe("false if the photo does not clearly show food"),
+  description: z.string().describe("What the meal appears to be"),
+  items: z.array(
+    z.object({
+      name: z.string(),
+      portion: z.string().describe("Estimated portion in plain words, e.g. 'about 1 cup'"),
+      grams: z.number().describe("Estimated grams"),
+      kcal: z.number(),
+      protein: z.number(),
+      carbs: z.number(),
+      fat: z.number(),
+    }),
+  ),
+  confidence: z.enum(["low", "medium", "high"]),
+  uncertainty: z.array(z.string()).describe("What can't be known from a photo (oil, sauces, hidden ingredients, exact portion)"),
+  suggestions: z.array(z.string()).describe("1-3 supportive, non-restrictive suggestions (e.g. add vegetables or protein)"),
+});
+export type MealEstimate = z.infer<typeof MealEstimateSchema>;
+
+export const MealScanRequest = z.object({
+  image: z.object({ mediaType: z.enum(["image/jpeg", "image/png", "image/webp"]), data: z.string().max(7_000_000) }),
+  profile: z.lazy(() => ProfileContext).optional(),
+});

@@ -231,19 +231,22 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
 }
 
 const inputCls =
-  "w-full rounded-xl border border-line bg-surface-2 px-3.5 py-2.5 text-base text-fg sm:text-sm placeholder:text-dim outline-none transition focus:border-accent focus:ring-2 focus:ring-accent-soft";
+  "w-full min-w-0 rounded-xl border border-line bg-surface-2 px-3.5 py-2.5 text-base text-fg sm:text-sm placeholder:text-dim outline-none transition focus:border-accent focus:ring-2 focus:ring-accent-soft";
+
+/** `cn` doesn't merge conflicting Tailwind classes, so a caller's width (w-20, w-28…) must replace the base w-full. */
+const fieldCls = (className?: string) => (className && /(^|\s)w-/.test(className) ? inputCls.replace("w-full ", "") : inputCls);
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input({ className, ...rest }, ref) {
-  return <input ref={ref} className={cn(inputCls, "h-11", className)} {...rest} />;
+  return <input ref={ref} className={cn(fieldCls(className), "h-11", className)} {...rest} />;
 });
 
 export function Textarea({ className, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea className={cn(inputCls, "min-h-24 resize-none", className)} {...rest} />;
+  return <textarea className={cn(fieldCls(className), "min-h-24 resize-none", className)} {...rest} />;
 }
 
 export function Select({ className, children, ...rest }: React.SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <select className={cn(inputCls, "h-11", className)} {...rest}>
+    <select className={cn(fieldCls(className), "h-11", className)} {...rest}>
       {children}
     </select>
   );
