@@ -165,6 +165,41 @@ describe("failover", () => {
   });
 });
 
+describe("model names and Gemini thinking", () => {
+  test("none of the configured models exist -> picks the account's stable Flash models automatically", async () => {
+    mock.models.gemini = [{ id: "gemini-9.1-flash" }, { id: "gemini-9.1-flash-lite" }, { id: "gemini-9.2-flash-preview-11-2026" }, { id: "gemini-8.0-flash" }, { id: "text-embedding-005" }];
+    const r = makeRouter({ ...three, GEMINI_MODELS_BALANCED: "gemini-retired-a,gemini-retired-b" });
+    const out = await ask(r);
+    assert.equal(out.answer, "hi from gemini");
+    assert.deepEqual(mock.seen.map((s) => s.model), ["gemini-9.1-flash"]);
+  });
+
+  test("Gemini requests cap thinking by tier (fast = off)", async () => {
+    const r = makeRouter(three);
+    await ask(r, { tier: "fast" });
+    const gc = mock.seen[0].body.generationConfig as { thinkingConfig?: { thinkingBudget: number } };
+    assert.equal(gc.thinkingConfig?.thinkingBudget, 0);
+  });
+
+  test("model rejects thinkingConfig -> same model again without it, and remembered", async () => {
+    const r = makeRouter(three);
+    mock.script("gemini", [{ status: 400, body: { error: { code: 400, message: "Thinking budget is not supported for this model." } } }]);
+    const out = await ask(r);
+    assert.equal(out.answer, "hi from gemini");
+    assert.equal(mock.seen.length, 2);
+    assert.equal((mock.seen[1].body.generationConfig as Record<string, unknown>).thinkingConfig, undefined);
+    mock.seen.length = 0;
+    await ask(r);
+    assert.equal(mock.seen.length, 1);
+    assert.equal((mock.seen[0].body.generationConfig as Record<string, unknown>).thinkingConfig, undefined);
+  });
+
+  test("Gemini 'Please retry in 41.6s' text is read as the cooldown", async () => {
+    const { parseRetryAfter } = await import("../../src/lib/ai/router/errors");
+    assert.equal(parseRetryAfter(undefined, "Quota exceeded for metric ... Please retry in 41.6s."), 41600);
+  });
+});
+
 describe("keys", () => {
   test("401 on first key -> second key of the same provider, first key disabled", async () => {
     const r = makeRouter({ ...three, GEMINI_API_KEYS: "AIzaBADKEY0000001,AIzaGOODKEY000002", GEMINI_API_KEY: "" });

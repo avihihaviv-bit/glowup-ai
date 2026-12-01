@@ -52,7 +52,7 @@ export function parseRetryAfter(headers: Headers | Record<string, string | undef
   const m = body?.match(/"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"/);
   if (m) return Number(m[1]) * 1000;
   // Groq/OpenAI style text: "Please try again in 7.5s" / "in 1m30s" / "in 450ms"
-  const t = body?.match(/try again in\s+(?:(\d+)m)?(\d+(?:\.\d+)?)(ms|s)\b/i);
+  const t = body?.match(/(?:try again|retry) in\s+(?:(\d+)m)?(\d+(?:\.\d+)?)(ms|s)\b/i);
   if (t) return (Number(t[1] ?? 0) * 60 + Number(t[2]) / (t[3] === "ms" ? 1000 : 1)) * 1000;
   return undefined;
 }

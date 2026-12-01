@@ -1,6 +1,6 @@
 import { ProviderError } from "../errors";
 import { jsonSchemaOf, schemaInstruction } from "../json";
-import type { CallContext, JsonMode, ObjectRequest, Part, ProviderAdapter, StreamHandle, StreamRequest, Usage } from "../types";
+import type { CallContext, JsonMode, ObjectRequest, Part, ProviderAdapter, StreamHandle, StreamRequest, Tier, Usage } from "../types";
 import { call, readJson, sse } from "./http";
 
 type GPart = { text?: string; thought?: boolean; inlineData?: { mimeType: string; data: string } };
@@ -28,8 +28,36 @@ function check(r: GResp): string {
   return (c.content?.parts ?? []).filter((p) => !p.thought && p.text).map((p) => p.text).join("");
 }
 
+/**
+ * Flash models "think" by default with no cap. On the free tier that made big structured answers (face
+ * scan, plans) slow enough to hit the timeout, and thinking tokens count against the output limit.
+ * The budget scales with the task; Pro models can't turn thinking off, so they get a floor.
+ */
+const BUDGET: Record<Tier, number> = { fast: 0, balanced: 1024, deep: 4096 };
+function thinking(model: string, tier: Tier) {
+  const pro = /pro/i.test(model);
+  return { thinkingConfig: { thinkingBudget: pro ? Math.max(BUDGET[tier], 512) : BUDGET[tier] } };
+}
+const THINKING_RE = /thinking/i;
+
 export function geminiAdapter(baseUrl: string): ProviderAdapter {
   const headers = (key: string) => ({ "Content-Type": "application/json", "x-goog-api-key": key });
+  /** Models that rejected thinkingConfig: send without it from then on. */
+  const noThinking = new Set<string>();
+  async function post(url: string, key: string, model: string, body: { generationConfig: Record<string, unknown> }, tier: Tier, signal: AbortSignal) {
+    const send = (withThinking: boolean) =>
+      call(url, { method: "POST", headers: headers(key), body: JSON.stringify({ ...body, generationConfig: { ...body.generationConfig, ...(withThinking && thinking(model, tier)) } }) }, signal);
+    if (noThinking.has(model)) return send(false);
+    try {
+      return await send(true);
+    } catch (e) {
+      if (e instanceof ProviderError && (e.kind === "bad_request" || e.kind === "unsupported") && THINKING_RE.test(`${e.message} ${e.opts.detail ?? ""}`)) {
+        noThinking.add(model);
+        return send(false);
+      }
+      throw e;
+    }
+  }
   return {
     id: "gemini",
     label: "Google Gemini",
@@ -54,7 +82,7 @@ export function geminiAdapter(baseUrl: string): ProviderAdapter {
           ...(mode === "native" && { responseJsonSchema: jsonSchemaOf(req.schema) }),
         },
       };
-      const res = await call(`${baseUrl}/models/${encodeURIComponent(ctx.model.id)}:generateContent`, { method: "POST", headers: headers(ctx.key), body: JSON.stringify(body) }, ctx.signal);
+      const res = await post(`${baseUrl}/models/${encodeURIComponent(ctx.model.id)}:generateContent`, ctx.key, ctx.model.id, body, req.tier, ctx.signal);
       const r = (await readJson(res)) as GResp;
       return { text: check(r), usage: usageOf(r) };
     },
@@ -65,7 +93,7 @@ export function geminiAdapter(baseUrl: string): ProviderAdapter {
         contents: req.messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
         generationConfig: { maxOutputTokens: req.maxTokens ?? 8000 },
       };
-      const res = await call(`${baseUrl}/models/${encodeURIComponent(ctx.model.id)}:streamGenerateContent?alt=sse`, { method: "POST", headers: headers(ctx.key), body: JSON.stringify(body) }, ctx.signal);
+      const res = await post(`${baseUrl}/models/${encodeURIComponent(ctx.model.id)}:streamGenerateContent?alt=sse`, ctx.key, ctx.model.id, body, req.tier, ctx.signal);
       let usage: Usage | undefined;
       let resolveDone!: (v: { usage?: Usage }) => void;
       let rejectDone!: (e: unknown) => void;

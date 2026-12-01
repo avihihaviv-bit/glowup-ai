@@ -154,7 +154,10 @@ export class AIRouter {
     const wanted = needs.vision ? [...cfg.visionModels, ...cfg.models[tier]] : cfg.models[tier];
     const disc = ps.discovered?.models;
     const out: ModelSpec[] = [];
-    for (const id of [...new Set(wanted)]) {
+    let ids = [...new Set(wanted)];
+    // None of the configured ids exist in this account (renamed/retired models): pick from what it does list.
+    if (disc && disc.size > 0 && cfg.autoModels && !ids.some((id) => disc.has(id))) ids = cfg.autoModels([...disc.keys()], tier, needs.vision);
+    for (const id of ids) {
       if ((ps.modelUnavailable.get(id) ?? 0) > t) continue;
       const info = disc?.get(id);
       if (disc && !info && disc.size > 0) continue; // the account's model list doesn't have it
@@ -379,6 +382,43 @@ export class AIRouter {
   }
 
   // ---------- admin ----------
+
+  /**
+   * Checks every key of a provider with its free model-list call (no generation, no cost) and reports,
+   * per key, whether it works. Only key fingerprints and scrubbed error text are returned.
+   */
+  async checkKeys(provider: ProviderId): Promise<{ keyId: string; ok: boolean; models?: number; kind?: ErrorKind; status?: number; detail?: string }[]> {
+    const cfg = this.cfg.providers.find((p) => p.id === provider);
+    const adapter = this.adapters[provider];
+    if (!cfg || !adapter) return [];
+    return Promise.all(
+      cfg.keys.map(async (key, i) => {
+        const keyId = keyState(cfg.id, key, i).id;
+        if (!adapter.listModels) return { keyId, ok: true };
+        try {
+          const list = await adapter.listModels(key, AbortSignal.timeout(10_000));
+          return { keyId, ok: true, models: list?.length };
+        } catch (raw) {
+          const e = classifyThrown(raw);
+          return { keyId, ok: false, kind: e.kind, status: e.opts.status, detail: this.scrub(`${e.message}${e.opts.detail ? `: ${e.opts.detail}` : ""}`).slice(0, 300) };
+        }
+      }),
+    );
+  }
+
+  /** The models this provider would use right now (after checking the account's model list). */
+  async plannedModels(provider: ProviderId) {
+    const cfg = this.cfg.providers.find((p) => p.id === provider);
+    const adapter = this.adapters[provider];
+    if (!cfg || !adapter) return null;
+    const ps = providerState(cfg.id);
+    await this.discover(cfg, adapter, ps);
+    return {
+      listed: ps.discovered?.models ? ps.discovered.models.size : null,
+      text: this.modelsFor(cfg, ps, { vision: false, json: true, stream: false }, "balanced", 0).map((m) => m.id),
+      vision: this.modelsFor(cfg, ps, { vision: true, json: true, stream: false }, "balanced", 1).map((m) => m.id),
+    };
+  }
 
   /** Clear cooldowns / circuit breakers / disabled keys (admin action). */
   reset(provider?: ProviderId) {

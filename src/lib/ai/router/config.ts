@@ -6,6 +6,31 @@ import type { ProviderConfig, ProviderId, RouterConfig, Tier } from "./types";
 
 type Env = Record<string, string | undefined>;
 
+/** "gemini-3.5-flash" -> [3, 5]; used to prefer the newest generation. */
+const ver = (id: string) => (id.match(/(\d+(?:\.\d+)?)/)?.[1] ?? "0").split(".").map(Number);
+const newestFirst = (a: string, b: string) => {
+  const [x, y] = [ver(a), ver(b)];
+  return (y[0] ?? 0) - (x[0] ?? 0) || (y[1] ?? 0) - (x[1] ?? 0);
+};
+const STABLE = (id: string) => !/preview|exp|experimental|tts|image|embedding|live|audio|native|thinking|learnlm|gemma|robotics|computer/i.test(id);
+
+/** Gemini: stable Flash models (free tier) — Flash-Lite for "fast", Flash for the rest. */
+export function geminiAuto(available: string[], tier: Tier): string[] {
+  const flash = available.filter((id) => /^gemini-[\d.]+-flash$/.test(id) && STABLE(id)).sort(newestFirst);
+  const lite = available.filter((id) => /^gemini-[\d.]+-flash-lite$/.test(id) && STABLE(id)).sort(newestFirst);
+  const aliases = ["gemini-flash-latest", "gemini-flash-lite-latest"].filter((a) => available.includes(a));
+  const ordered = tier === "fast" ? [...lite, ...flash] : [...flash, ...lite];
+  return [...new Set([...ordered, ...aliases])].slice(0, 4);
+}
+
+/** Groq: the account's largest general chat models; vision only from models whose name says so. */
+export function groqAuto(available: string[], _tier: Tier, vision: boolean): string[] {
+  const usable = available.filter((id) => !/whisper|tts|guard|playai|orpheus|prompt-guard|compound|distil/i.test(id));
+  if (vision) return usable.filter((id) => /vision|vl\b|llama-4|scout|maverick/i.test(id)).slice(0, 3);
+  const pref = [/gpt-oss-120b/, /llama-3\.3-70b/, /gpt-oss-20b/, /qwen/, /llama/];
+  return pref.flatMap((re) => usable.filter((id) => re.test(id))).filter((v, i, a) => a.indexOf(v) === i).slice(0, 3);
+}
+
 const list = (v: string | undefined) =>
   (v ?? "")
     .split(/[\s,]+/)
@@ -62,6 +87,7 @@ export function loadConfig(env: Env = process.env): RouterConfig {
       visionCapable: (m) => /gemini/i.test(m) && !/embedding|tts|image-generation/i.test(m),
       dailyRequestLimit: num(env.GEMINI_DAILY_REQUEST_LIMIT, 0) || undefined,
       maxImages: 16,
+      autoModels: (a, t) => geminiAuto(a, t),
     },
     {
       id: "groq",
@@ -80,6 +106,7 @@ export function loadConfig(env: Env = process.env): RouterConfig {
       dailyRequestLimit: num(env.GROQ_DAILY_REQUEST_LIMIT, 0) || undefined,
       maxImages: 5,
       extra: { maxTokens: env.GROQ_MAX_TOKENS ?? "" },
+      autoModels: groqAuto,
     },
     {
       id: "openrouter",
@@ -112,7 +139,8 @@ export function loadConfig(env: Env = process.env): RouterConfig {
     order: order.filter((id) => providers.some((p) => p.id === id)),
     maxAttempts: num(env.AI_MAX_ATTEMPTS, 6),
     deadlineMs: num(env.AI_DEADLINE_MS, 100_000),
-    attemptTimeoutMs: num(env.AI_ATTEMPT_TIMEOUT_MS, 90_000),
+    // One slow attempt must leave time to fail over before the serverless function is stopped.
+    attemptTimeoutMs: num(env.AI_ATTEMPT_TIMEOUT_MS, 55_000),
     maxTransientRetries: num(env.AI_MAX_RETRIES, 1),
     backoffBaseMs: num(env.AI_BACKOFF_BASE_MS, 400),
     backoffCapMs: num(env.AI_BACKOFF_CAP_MS, 6_000),

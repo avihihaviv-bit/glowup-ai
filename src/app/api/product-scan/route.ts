@@ -4,7 +4,7 @@ import { errorResponse, noAI } from "@/lib/ai/http";
 import { ProfileContext } from "@/lib/schemas";
 import { obfByBarcode } from "@/lib/obf";
 
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 const Body = z.object({
   image: z.object({ mediaType: z.enum(["image/jpeg", "image/png", "image/webp"]), data: z.string().max(7_000_000) }),

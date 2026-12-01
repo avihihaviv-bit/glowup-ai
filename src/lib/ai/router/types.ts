@@ -109,6 +109,11 @@ export interface ProviderConfig {
   dailyRequestLimit?: number;
   maxImages?: number;
   extra?: Record<string, string>;
+  /**
+   * When none of the configured model ids exist in the account's model list (providers rename models
+   * often), pick suitable ones from that list instead of failing. Returns ids, best first.
+   */
+  autoModels?: (available: string[], tier: Tier, vision: boolean) => string[];
 }
 
 export interface RouterConfig {
