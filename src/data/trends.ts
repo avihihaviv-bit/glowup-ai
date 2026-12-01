@@ -13,7 +13,9 @@ import type { Category } from "@/lib/types";
  */
 
 export type Platform = "youtube" | "tiktok";
-export type Verdict = "works" | "partly" | "temporary" | "unproven" | "careful";
+export type Verdict = "works" | "partly" | "temporary" | "unproven" | "careful" | "harmful";
+/** softmax = small, safe, non-invasive upgrades; looksmax = the harder "maxxing" scene (often risky). */
+export type Scene = "softmax" | "looksmax";
 export type TrendKind = "habit" | "exercise" | "product" | "routine";
 
 export interface TrendVideo {
@@ -41,6 +43,9 @@ export interface TrendItem {
   products?: string[];
   warning?: string;
   source?: SourceKey;
+  /** extra sources */
+  more?: SourceKey[];
+  scene?: Scene;
   task?: { title: string; category: Category; minutes: number; how: string; frequency: "daily" | "3x_week" | "weekly" };
 }
 
@@ -49,8 +54,11 @@ export const VERDICT: Record<Verdict, { label: string; tone: "green" | "accent" 
   partly: { label: "עובד חלקית", tone: "accent" },
   temporary: { label: "אפקט זמני", tone: "default" },
   unproven: { label: "לא מוכח", tone: "warn" },
-  careful: { label: "בזהירות", tone: "danger" },
+  careful: { label: "בזהירות", tone: "warn" },
+  harmful: { label: "מסוכן, לא לעשות", tone: "danger" },
 };
+
+export const SCENE_LABEL: Record<Scene, string> = { softmax: "Softmaxxing", looksmax: "Looksmaxxing" };
 
 export const KIND_LABEL: Record<TrendKind, string> = { habit: "הרגל", exercise: "תרגיל", product: "מוצר", routine: "שגרה" };
 export const BASIS_LABEL = { transcript: "לפי הכתוביות", description: "לפי התיאור בלבד" } as const;
@@ -70,6 +78,20 @@ export const VIDEOS: TrendVideo[] = [
   { id: "t-derm30", platform: "tiktok", basis: "transcript", title: "How to glow up in your 30s", creator: "@dermarkologist (רופא עור)", url: "https://www.tiktok.com/@dermarkologist/video/7578915104922553631", covers: "שלושת הדברים הכי חשובים לעור לפי רופא עור: רטינואיד מקומי (להתחיל בעדינות 1-2 פעמים בשבוע, אדפלן לאקנה), חומצת AHA פעם-פעמיים בשבוע (גליקולית, או לקטית/מנדלית לעור רגיש), וסרום ויטמין C בבוקר." },
   { id: "t-derm100", platform: "tiktok", basis: "transcript", title: "Derm builds a full glow-up anti-aging routine for under $100", creator: "@dermarkologist (רופא עור)", url: "https://www.tiktok.com/@dermarkologist/video/7424974907311901998", covers: "שגרה מלאה בתקציב: תכשיר ניקוי עדין בוקר וערב, ויטמין C בבוקר, קרם הגנה, רטינול בערב, קרם לחות עם סרמידים, וחומצה לקטית פעם-פעמיים בשבוע. ״מוצרים זולים עובדים כמו היקרים״." },
   { id: "t-toner", platform: "tiktok", basis: "transcript", title: "Is this viral toner breaking you out? Derm opinion", creator: "@aamnaadel (רופאת עור)", url: "https://www.tiktok.com/@aamnaadel/video/7319212917772094752", covers: "טונר ויראלי עם חומצות BHA ו-PHA: מי שמתחילה להשתמש בו כל יום עלולה לקבל פצעונים ולפגוע במחסום העור. להתחיל פעמיים בשבוע ולעלות לאט." },
+  // ---------- TikTok: looksmaxxing / softmaxxing (Dec 2026) ----------
+  { id: "t-softmax", platform: "tiktok", basis: "transcript", title: "Softmaxxing: subtle self-improvement", creator: "@nandosirianni", url: "https://www.tiktok.com/@nandosirianni/video/7524459727737081093", covers: "softmaxxing = להיראות טוב יותר בלי שזה יבלוט: זקן מסודר כל שבוע (קו הצוואר שתי אצבעות מעל הגרוגרת), גבות בהשחלה, ניקוי ולחות בוקר וערב, בושם קבוע שבודקים על העור לפני קנייה, ולבוש פשוט ומדויק עם אקססוריז." },
+  { id: "t-lmax-morning", platform: "tiktok", basis: "description", title: "Morning routine as a looksmaxxer", creator: "@nt.timon", url: "https://www.tiktok.com/@nt.timon/video/7620893566432218400", covers: "שגרת בוקר ״looksmaxxer״: גילוח, קרח על הפנים, עיסוי ניקוז לימפתי, לחות, גואשה, סרום לעיניים, קרם הגנה עם גוון, וזלין על הגבות וקליי לשיער." },
+  { id: "t-lmax-shower", platform: "tiktok", basis: "description", title: "Looksmaxxing shower routine", creator: "@nt.timon", url: "https://www.tiktok.com/@nt.timon/video/7605680019561630998", covers: "שגרת מקלחת: שמפו ומרכך, סבון גוף עם pH נמוך, תכשיר ניקוי פנים, סרום פפטיד נחושת (GHK-Cu) ולחות." },
+  { id: "t-bonesmash-er", platform: "tiktok", basis: "transcript", title: "Doctor reacts to bone smashing looksmaxxing tips", creator: "@doctorer (רופא)", url: "https://www.tiktok.com/@doctorer/video/7622708525512330510", covers: "רופא מגיב ל״bone smashing״ (מכות בעצמות הפנים כדי ״לעצב״ אותן): סיכון לשבר, פגיעה בעין, נזק עצבי קבוע ורקמת צלקת, ואין לזה הוכחה מדעית." },
+  { id: "t-bonesmash-doc", platform: "tiktok", basis: "transcript", title: "Bone smashing isn't looksmaxxing, it's self-injury", creator: "@therealtiktokdoc (רופא)", url: "https://www.tiktok.com/@therealtiktokdoc/video/7591926432847121719", covers: "רופא: bone smashing לא עובד ולא ישפר את המראה. ״תסתכלו על פנים של לוחמי UFC״." },
+  { id: "t-mew-founder", platform: "tiktok", basis: "transcript", title: "Mewing worked for me!", creator: "@prof.mew", url: "https://www.tiktok.com/@prof.mew/video/7328048331249192225", covers: "ממציא ה-mewing מספר שבגיל 15 התחיל להחזיק את הפה סגור, ולדעתו הסנטר שלו השתפר. סיפור אישי, לא מחקר." },
+  { id: "t-mew-dentist", platform: "tiktok", basis: "transcript", title: "Mewing explained: myth or reality?", creator: "@dr.pardinaslopez (רופא שיניים)", url: "https://www.tiktok.com/@dr.pardinaslopez/video/7548815012131966231", covers: "רופא שיניים: מה שעובד אצל ילדים בגיל גדילה הוא אורתודונטיה מניעתית עם מכשירים. אצל מבוגרים אין ראיות שהזזת לשון מעצבת את הלסת. (סרטון בספרדית, לפי הכתוביות באנגלית)" },
+  { id: "t-mastic", platform: "tiktok", basis: "transcript", title: "Can gum give you a jawline?", creator: "@dillon.latham", url: "https://www.tiktok.com/@dillon.latham/video/7325124256575098143", covers: "מסטיק מסטיקה קשה מאמן את שרירי הלעיסה (מסטר) ומרחיב את הלסת מלפנים, אבל לא משנה את קו הלסת מתחת. את זה משנה ירידה בשומן. מי שהפנים שלו כבר רחבות, עלול להרחיב עוד." },
+  { id: "t-gum-30", platform: "tiktok", basis: "transcript", title: "Will this gum grow your jawline in 30 days?", creator: "@carsonteagarden", url: "https://www.tiktok.com/@carsonteagarden/video/7579075281315499278", covers: "ניסוי אישי: 30 יום של מסטיק ״קשה פי 10״ כל היום. דיווח שהלסת ״חזקה ומוגדרת יותר״. בלי מדידה ובלי השוואה." },
+  { id: "t-gum-dentist", platform: "tiktok", basis: "transcript", title: "Does chewing gum help get a stronger jawline?", creator: "@realsmile.dentistry (רופא שיניים)", url: "https://www.tiktok.com/@realsmile.dental/video/7220454966622784814", covers: "רופא שיניים: ״אולי כן ואולי לא״. ממליץ על כ-15 דקות ביום של מסטיק קשה ללא סוכר, בשפתיים סגורות." },
+  { id: "t-masseter", platform: "tiktok", basis: "transcript", title: "Excessive gum chewing and your masseter", creator: "@the_tmj_doc (רופא שיניים, מפרק הלסת)", url: "https://www.tiktok.com/@the_tmj_doc/video/7519211067646430478", covers: "רופא מפרק הלסת: לעיסה מרובה היא אימון לשריר המסטר, והוא יכול לגדול, אבל לא אצל כולם, כי שרירים נוספים משתתפים בלעיסה." },
+  { id: "t-minox-beard", platform: "tiktok", basis: "transcript", title: "Rogaine for beard growth: cap or not?", creator: "@dermarkologist (רופא עור)", url: "https://www.tiktok.com/@dermarkologist/video/7114372812055366955", covers: "רופא עור: מינוקסידיל 3% נבדק והראה יעילות להעבות זקן, אבל תוצאות דרמטיות כמו בסרטון שהגיב אליו אינן הכלל." },
+  { id: "t-oral-minox", platform: "tiktok", basis: "transcript", title: "Update on oral minoxidil", creator: "@dermdude (רופא עור)", url: "https://www.tiktok.com/@dermdude/video/7157784801838222635", covers: "רופא עור אחרי שנה של מינוקסידיל בכדורים: השיער גדל מהר יותר, וגם הופיע שיער על הידיים והרגליים במקומות שלא היה." },
   // ---------- YouTube: title/channel verified, content from description ----------
   { id: "y-men", platform: "youtube", basis: "description", title: "The Complete Glow Up Guide For Men", creator: "Nando Sirianni", url: "https://www.youtube.com/watch?v=LcYoACikolY", covers: "טיפוח, טיפוח עור, בושם וסטייל לגברים, והבסיס שגברים נוטים להזניח." },
   { id: "y-2026", platform: "youtube", basis: "description", title: "HOW TO GLOW UP IN 2026: 11 habits that gave me a REAL glow-up", creator: "LenaLifts", url: "https://www.youtube.com/watch?v=zphtBh0SKno", covers: "11 הרגלים, ביניהם צעדים יומיים, אימוני כוח, יציבה, שמירה על מחסום העור, תזונה וריח אישי קבוע." },
@@ -609,4 +631,116 @@ export const TRENDS: TrendItem[] = [
     products: ["טונר עם חומצות (פילינג)", "או טונר מרגיע ללא חומצות"],
     source: "aadExfoliate",
   },
+  {
+    id: "bone-smashing",
+    title: "Bone smashing: מכות בעצמות הפנים",
+    kind: "exercise",
+    scene: "looksmax",
+    videos: ["t-bonesmash-er", "t-bonesmash-doc"],
+    claim: "בקהילת ה-looksmaxxing טוענים שמכות חוזרות בעצמות הלחיים והלסת ״יבנו״ עצם ופנים חדות יותר, ושכאב ״אומר שזה עובד״. שני רופאים בסרטונים מסבירים למה לא.",
+    verdict: "harmful",
+    why: "עצם לא נבנית יפה יותר ממכות. רופאים מזהירים משברים, פגיעה בעין, נזק עצבי קבוע (חוסר תחושה), זיהומים, רקמת צלקת ואסימטריה. זה סוג של פגיעה עצמית, לא שגרת טיפוח.",
+    how: ["לא לעשות בשום צורה", "מה שבאמת משנה את קו הלסת: אחוז שומן, יציבה, זקן או תספורת שמתאימים לפנים", "מי שמרגיש/ה צורך חזק לשנות את הפנים: לדבר עם מישהו קרוב או עם איש מקצוע. ער״ן 1201"],
+    minutes: 0,
+    warning: "מכה בפנים עם כאב חזק, נפיחות, שינוי בראייה או חוסר תחושה: לפנות לרפואה דחופה.",
+    source: "materBoneSmash",
+    more: ["utswLooksmax"],
+  },
+  {
+    id: "mewing",
+    title: "Mewing: לשון על החך ״לחידוד הלסת״",
+    kind: "exercise",
+    scene: "looksmax",
+    videos: ["t-mew-founder", "t-mew-dentist"],
+    claim: "להצמיד כל הזמן את כל הלשון לחך כדי לעצב את הלסת והלחיים. מקור הטענה בסיפור אישי של ממציא השיטה.",
+    verdict: "unproven",
+    why: "ארגון האורתודונטים האמריקאי וקליבלנד קליניק: אין ראיות מדעיות שזה משנה מבנה פנים אצל מבוגרים. מה שנראה ״מיידי״ בסרטונים הוא בעיקר הרמת סנטר ומתיחת עור הצוואר בזמן הצילום. אצל ילדים בגיל גדילה יש טיפולים אורתודונטיים אמיתיים, אבל רק אצל רופא.",
+    how: ["אם רוצים: מנוחה טבעית של הלשון, שפתיים סגורות, שיניים לא לחוצות", "לא ללחוץ ולא להחזיק בכוח שעות", "כאב לסת, נקישות או כאבי ראש: להפסיק", "שאלות על נשימה דרך הפה או נשיכה: אורתודונט/ית"],
+    minutes: 0,
+    warning: "לחיצת שיניים ממושכת יכולה לגרום לכאבי לסת (TMD).",
+    source: "aaoMewing",
+    more: ["ccMewing", "nhsTMD"],
+  },
+  {
+    id: "jaw-gum",
+    title: "מסטיק קשה (מסטיקה) ״לקו לסת״",
+    kind: "exercise",
+    scene: "looksmax",
+    videos: ["t-mastic", "t-gum-30", "t-gum-dentist", "t-masseter"],
+    claim: "ללעוס מסטיק קשה כל יום כדי לחזק את שרירי הלסת ולקבל ״jawline״.",
+    verdict: "careful",
+    why: "גם התומכים מודים שזה מגדיל בעיקר את שריר המסטר בצד הפנים, כלומר פנים רחבות יותר מלפנים, ולא קו לסת חד מתחת. את זה משנים בעיקר שומן ויציבה. ה-NHS ממליץ לא ללעוס מסטיק כשיש כאבי לסת (TMD), כי זה מעמיס על המפרק.",
+    how: ["אם בכל זאת: מסטיק ללא סוכר, דקות ספורות, לא כל היום", "לעצור בכאב, נקישות או נעילת לסת", "ההשקעה הטובה יותר: אימוני כוח, שינה, תזונה, וזקן או תספורת שמתאימים לפנים"],
+    minutes: 0,
+    products: ["מסטיק ללא סוכר (לא חובה)"],
+    warning: "לא מומלץ עם כאבי לסת, נקישות במפרק או חריקת שיניים.",
+    source: "nhsTMD",
+  },
+  {
+    id: "beard-minoxidil",
+    title: "מינוקסידיל לזקן",
+    kind: "product",
+    scene: "looksmax",
+    videos: ["t-minox-beard", "t-oral-minox"],
+    claim: "רופאי עור: מינוקסידיל 3% על הפנים יכול להעבות זקן. מינוקסידיל בכדורים מגדיל שיער גם בגוף.",
+    verdict: "careful",
+    why: "בניסוי מבוקר קטן במבוגרים, 3% מינוקסידיל הגדיל את מספר שערות הזקן אחרי 16 שבועות. אבל זה שימוש שלא אושר לפנים, האפקט נעלם כשמפסיקים, ויש תופעות לוואי: גירוי, שיער במקומות לא רצויים. כדורים משפיעים על לחץ הדם, ולכן רק במרשם ובמעקב רופא.",
+    how: ["רק מעל גיל 18, ועדיף אחרי שיחה עם רופא/ת עור", "לנסות קודם: לגדל 4-6 שבועות בלי לגעת, ולעצב אצל ספר", "לא להשתמש בכדורים בלי מרשם", "גירוי, סחרחורת או דופק מהיר: להפסיק ולפנות לרופא"],
+    minutes: 2,
+    products: ["מינוקסידיל 3-5% (רק אחרי התייעצות)"],
+    warning: "לא לקטינים. לא בהריון. לא לשלב עם רולר מחטים בלי הנחיית רופא.",
+    source: "minoxBeardTrial",
+    more: ["aadBeard"],
+  },
+  {
+    id: "softmax-basics",
+    title: "Softmaxxing: השדרוגים הקטנים",
+    kind: "routine",
+    scene: "softmax",
+    videos: ["t-softmax"],
+    claim: "להיראות טוב יותר בלי שזה בולט: זקן וגבות מסודרים, ניקוי ולחות פעמיים ביום, בושם קבוע, ולבוש פשוט שיושב טוב.",
+    verdict: "works",
+    why: "אלה בדיוק השינויים שרופאי עור וספרים ממליצים עליהם: טיפוח בסיסי, סידור שיער פנים ובגדים במידה הנכונה. הם זולים, בטוחים ורואים אותם מהר.",
+    how: ["זקן: לסדר כל שבוע. קו הצוואר שתי אצבעות מעל הגרוגרת", "גבות: רק לנקות את האמצע ושערות בודדות, בלי לשנות צורה", "ניקוי עדין ולחות בבוקר ובערב (ו-SPF בבוקר)", "בושם: לבדוק על העור ולחכות כמה שעות לפני שקונים", "לבוש: פריטים בסיסיים במידה מדויקת עדיפים על הרבה פריטים"],
+    minutes: 10,
+    products: ["מכונת קיצוץ", "תכשיר ניקוי עדין", "קרם לחות", "SPF 30+"],
+    source: "aadMen",
+    more: ["aadBeard"],
+    task: { title: "Softmax שבועי: זקן, גבות, ציפורניים", category: "hair", minutes: 15, how: "לסדר זקן וקו צוואר, לנקות גבות באמצע, לגזור ציפורניים.", frequency: "weekly" },
+  },
+  {
+    id: "looksmax-morning",
+    title: "שגרת בוקר ״looksmaxxer״: קרח, גואשה, ניקוז",
+    kind: "routine",
+    scene: "looksmax",
+    videos: ["t-lmax-morning"],
+    claim: "גילוח, קרח על הפנים, עיסוי ניקוז, גואשה, סרום לעיניים, קרם הגנה עם גוון, וזלין על הגבות וקליי לשיער.",
+    verdict: "partly",
+    why: "קרח, גואשה ועיסוי מפחיתים נפיחות לשעה-שעתיים, וזה הכל. הם לא משנים מבנה פנים. מה שבאמת עובד מהרשימה: גילוח נכון, לחות, קרם הגנה (עם גוון זה גם מאחיד), וגבות וקליי לסידור.",
+    how: ["לבחור 3-4 שלבים שעובדים, לא 9", "קרח: עטוף בבד, עד דקה, לא ישר על העור", "גואשה: עדין, על עור עם שמן או קרם, לא על אקנה פעיל", "SPF כל בוקר, גם עם גוון"],
+    minutes: 8,
+    products: ["קרם הגנה עם גוון", "קליי לשיער"],
+    source: "aadSunscreenChoose",
+    more: ["aadShave"],
+  },
+  {
+    id: "ghk-cu",
+    title: "סרום פפטיד נחושת (GHK-Cu)",
+    kind: "product",
+    scene: "looksmax",
+    videos: ["t-lmax-shower"],
+    claim: "בשגרת מקלחת looksmaxxing: סבון גוף עם pH נמוך, ניקוי פנים, סרום GHK-Cu ולחות.",
+    verdict: "unproven",
+    why: "סרום GHK-Cu על העור נבדק בעיקר במחקרים קטנים ובמעבדה, והראיות לשיפור נראה לעין מוגבלות. סבון עדין ולחות הם החלק שבאמת עובד. פפטידים ״להזרקה״ שנמכרים ברשת אינם מוצר טיפוח: הם לא מפוקחים ויכולים להיות מסוכנים.",
+    how: ["אם רוצים לנסות סרום: בדיקה על אזור קטן קודם", "לא לשלב באותו ערב עם ויטמין C או חומצות", "לא להזריק שום ״פפטיד״ שלא נרשם על ידי רופא"],
+    minutes: 1,
+    products: ["סרום GHK-Cu (לא חובה)", "סבון גוף עדין"],
+    warning: "פפטידים בהזרקה ממקורות לא רפואיים: לא להשתמש.",
+    source: "aadTestProducts",
+    more: ["utswLooksmax"],
+  },
 ];
+
+/** Earlier items that are softmaxxing in spirit (safe, small, visible upgrades). */
+const SOFTMAX = new Set(["simple-skincare", "sleep", "posture", "scent", "clothes", "men-grooming", "haircut-styles", "budget-routine", "hair", "lips", "breath", "hands", "strength"]);
+for (const t of TRENDS) if (!t.scene && SOFTMAX.has(t.id)) t.scene = "softmax";

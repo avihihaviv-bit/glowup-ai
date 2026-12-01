@@ -1,5 +1,5 @@
 /**
- * Source registry. Every URL here was confirmed to exist via web search results (Nov 2026).
+ * Source registry. Every URL here was confirmed to exist via web search results (Nov–Dec 2026).
  * Tips and pages may only cite sources from this list. Do not add URLs that were not verified.
  */
 export interface Source {
@@ -64,6 +64,14 @@ export const SOURCES = {
   nhsAnxiety: { org: "NHS", title: "Anxiety (Every Mind Matters)", url: "https://www.nhs.uk/every-mind-matters/mental-health-issues/anxiety/" },
   nhsOnTop: { org: "NHS", title: "Staying on top of things (Every Mind Matters)", url: "https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/self-help-cbt-techniques/staying-on-top-of-things/" },
   nhsSelfEsteem: { org: "NHS", title: "Raising low self-esteem", url: "https://www.nhs.uk/mental-health/self-help/tips-and-support/raise-low-self-esteem/" },
+  aaoMewing: { org: "AAO", title: "Is mewing bad for you?", url: "https://aaoinfo.org/whats-trending/is-mewing-bad-for-you" },
+  ccMewing: { org: "Cleveland Clinic", title: "What is mewing?", url: "https://health.clevelandclinic.org/what-is-mewing" },
+  nhsTMD: { org: "NHS", title: "Temporomandibular disorder (TMD)", url: "https://www.nhs.uk/conditions/temporomandibular-disorder-tmd/" },
+  minoxBeardTrial: { org: "ClinicalTrials.gov", title: "Efficacy and safety of 3% minoxidil lotion for beard enhancement", url: "https://clinicaltrials.gov/study/NCT02275832" },
+  materBoneSmash: { org: "Mater (hospital)", title: "Mater doctors warn of dangers of bone smashing trend", url: "https://mater.org.au/about-us/news/mater-news/2026/april/mater-doctors-warn-of-dangers-of-bone-smashing-trend" },
+  utswLooksmax: { org: "UT Southwestern", title: "Looksmaxxing risks", url: "https://utswmed.org/medblog/looksmaxxing-risks/" },
+  childMindLooksmax: { org: "Child Mind Institute", title: "Looksmaxxing and its impact on boys", url: "https://childmind.org/article/looksmaxxing-and-its-impact-on-boys/" },
+  hopkinsLooksmax: { org: "Johns Hopkins Medicine", title: "'Looksmaxxing' trend poses risks for boys and teens", url: "https://www.hopkinsmedicine.org/news/articles/2026/08/looksmaxxing-trend-poses-risks-for-boys-and-teens" },
   nhsHappier: { org: "NHS", title: "How to be happier", url: "https://www.nhs.uk/mental-health/self-help/tips-and-support/how-to-be-happier/" },
   nhsStrength: { org: "NHS", title: "How to improve your strength and flexibility", url: "https://www.nhs.uk/live-well/exercise/how-to-improve-strength-flexibility/" },
   nhsEatwell: { org: "NHS", title: "The Eatwell Guide", url: "https://www.nhs.uk/live-well/eat-well/food-guidelines-and-food-labels/the-eatwell-guide/" },

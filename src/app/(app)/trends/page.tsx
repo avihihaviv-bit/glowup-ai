@@ -1,8 +1,8 @@
 "use client";
 import { useMemo, useState } from "react";
-import { Flame, SquarePlay, Music2, Plus, Check, AlertTriangle, ExternalLink, ShoppingBag, Info } from "lucide-react";
+import { Flame, SquarePlay, Music2, Plus, Check, AlertTriangle, ExternalLink, ShoppingBag, Info, HeartHandshake, Sparkles } from "lucide-react";
 import { useStore } from "@/lib/store";
-import { BASIS_LABEL, KIND_LABEL, TRENDS, VERDICT, VIDEOS, type Platform, type TrendItem, type TrendKind, type Verdict } from "@/data/trends";
+import { BASIS_LABEL, KIND_LABEL, SCENE_LABEL, TRENDS, VERDICT, VIDEOS, type Platform, type Scene, type TrendItem, type TrendKind, type Verdict } from "@/data/trends";
 import { cn, dateKey, uid } from "@/lib/utils";
 import { addTaskToPlan, planDay } from "@/lib/plan";
 import { Badge, Button, Card, Chip, PageHeader, SectionTitle } from "@/components/ui";
@@ -15,6 +15,7 @@ export default function TrendsPage() {
   const [platform, setPlatform] = useState<Platform | "all">("all");
   const [verdict, setVerdict] = useState<Verdict | "all">("all");
   const [kind, setKind] = useState<TrendKind | "all">("all");
+  const [scene, setScene] = useState<Scene | "all">("all");
   const [added, setAdded] = useState<Record<string, boolean>>({});
 
   const list = useMemo(
@@ -23,9 +24,10 @@ export default function TrendsPage() {
         (t) =>
           (platform === "all" || t.videos.some((v) => VIDEO_BY_ID[v]?.platform === platform)) &&
           (verdict === "all" || t.verdict === verdict) &&
-          (kind === "all" || t.kind === kind),
+          (kind === "all" || t.kind === kind) &&
+          (scene === "all" || t.scene === scene),
       ),
-    [platform, verdict, kind],
+    [platform, verdict, kind, scene],
   );
 
   function addToRoutine(t: TrendItem) {
@@ -35,6 +37,12 @@ export default function TrendsPage() {
     if (s.plan && planDay(s.plan)) s.setPlan(addTaskToPlan(s.plan, task, dateKey()));
     else s.addCustomTasks([task]);
     setAdded((a) => ({ ...a, [t.id]: true }));
+  }
+
+  const starter = TRENDS.filter((t) => t.scene === "softmax" && t.task);
+  const starterDone = starter.every((t) => added[t.id]);
+  function addStarter() {
+    for (const t of starter) if (!added[t.id]) addToRoutine(t);
   }
 
   return (
@@ -48,7 +56,35 @@ export default function TrendsPage() {
         </p>
       </Card>
 
+      <Card className="space-y-3 p-4">
+        <SectionTitle><span className="flex items-center gap-2"><Sparkles className="size-4 text-accent" /> Looksmaxxing או Softmaxxing?</span></SectionTitle>
+        <div className="grid gap-3 text-sm sm:grid-cols-2">
+          <div className="rounded-2xl bg-green-soft p-3">
+            <div className="font-semibold text-green">Softmaxxing</div>
+            <p className="mt-1 text-muted">שדרוגים קטנים ובטוחים: עור, שיער, זקן, ריח, יציבה, בגדים שיושבים טוב, שינה וכושר. זה מה שהאפליקציה בנויה סביבו.</p>
+          </div>
+          <div className="rounded-2xl bg-warn-bg p-3">
+            <div className="font-semibold text-warn">Looksmaxxing</div>
+            <p className="mt-1 text-muted">הסצנה ה״קשה״: דירוג פנים, mewing, מסטיק ללסת, ותרגולים מסוכנים כמו מכות בעצמות. בדקנו כל טענה, וחלק מהן מסומנות ״מסוכן״.</p>
+          </div>
+        </div>
+        <p className="flex items-start gap-2 rounded-2xl bg-surface-2 p-3 text-xs text-muted">
+          <HeartHandshake className="mt-0.5 size-4 shrink-0 text-accent" />
+          <span>מומחים לבריאות הנפש מזהירים שהשוואה ודירוג מתמידים של הפנים יכולים להגביר חרדה ודימוי גוף שלילי. הערך שלך לא נקבע לפי ציון. אם המחשבות על המראה תופסות הרבה מהיום, כדאי לדבר עם מישהו. ער״ן: 1201.</span>
+        </p>
+        <SourceLinks keys={["childMindLooksmax", "hopkinsLooksmax"]} />
+        <Button size="sm" variant={starterDone ? "green" : "primary"} icon={starterDone ? <Check className="size-4" /> : <Plus className="size-4" />} disabled={starterDone} onClick={addStarter}>
+          {starterDone ? "ערכת Softmax נוספה" : `הוספת ערכת Softmax (${starter.length} הרגלים)`}
+        </Button>
+      </Card>
+
       <div className="space-y-2">
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&>*]:shrink-0">
+          <Chip active={scene === "all"} onClick={() => setScene("all")}>כל הסגנונות</Chip>
+          {(Object.keys(SCENE_LABEL) as Scene[]).map((k) => (
+            <Chip key={k} active={scene === k} onClick={() => setScene(k)}>{SCENE_LABEL[k]}</Chip>
+          ))}
+        </div>
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&>*]:shrink-0">
           <Chip active={platform === "all"} onClick={() => setPlatform("all")}>הכל</Chip>
           <Chip active={platform === "youtube"} onClick={() => setPlatform("youtube")}>YouTube</Chip>
@@ -76,6 +112,7 @@ export default function TrendsPage() {
                 <h3 className="text-lg font-bold">{t.title}</h3>
                 <div className="mt-1 flex flex-wrap gap-1.5">
                   <Badge>{KIND_LABEL[t.kind]}</Badge>
+                  {t.scene && <Badge tone={t.scene === "softmax" ? "green" : "warn"}>{SCENE_LABEL[t.scene]}</Badge>}
                   {t.minutes > 0 && <Badge>{t.minutes} דק׳</Badge>}
                 </div>
               </div>
@@ -118,11 +155,11 @@ export default function TrendsPage() {
               </p>
             )}
             {t.warning && (
-              <p className="flex items-start gap-2 rounded-2xl bg-warn-bg p-3 text-xs text-warn">
+              <p className={cn("flex items-start gap-2 rounded-2xl p-3 text-xs", t.verdict === "harmful" ? "bg-danger/10 text-danger" : "bg-warn-bg text-warn")}>
                 <AlertTriangle className="mt-0.5 size-3.5 shrink-0" /> {t.warning}
               </p>
             )}
-            {t.source && <SourceLinks keys={[t.source]} />}
+            {t.source && <SourceLinks keys={[t.source, ...(t.more ?? [])]} />}
 
             {t.task && (
               <Button className="mt-auto" size="sm" variant={added[t.id] ? "green" : "secondary"} icon={added[t.id] ? <Check className="size-4" /> : <Plus className="size-4" />} disabled={added[t.id]} onClick={() => addToRoutine(t)}>
