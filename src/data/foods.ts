@@ -17,6 +17,8 @@ export interface Food {
   vegan?: boolean;
   vegetarian?: boolean;
   fish?: boolean;
+  /** relatively salty per typical portion (cheese, bread, spreads): shown as a gentle note, never a ban */
+  salt?: "medium" | "high";
 }
 
 const f = (id: string, name: string, group: Food["group"], kcal: number, protein: number, carbs: number, fat: number, portion: number, portionLabel: string, diet: "vegan" | "veg" | "fish" | "meat"): Food => ({
@@ -72,6 +74,9 @@ export const FOODS: Food[] = [
   f("dark-choc", "שוקולד מריר 70-85%", "snacks", 598, 7.8, 45.9, 42.6, 20, "2 קוביות", "veg"),
   f("honey", "דבש", "snacks", 304, 0.3, 82.4, 0, 21, "כף", "veg"),
 ];
+
+const SALT: Record<string, Food["salt"]> = { feta: "high", cheddar: "high", cottage: "medium", hummus: "medium", "white-bread": "medium", "ww-bread": "medium", pita: "medium", tuna: "medium" };
+for (const x of FOODS) if (SALT[x.id]) x.salt = SALT[x.id];
 
 export const FOOD_BY_ID = Object.fromEntries(FOODS.map((x) => [x.id, x])) as Record<string, Food>;
 

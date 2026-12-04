@@ -1,0 +1,81 @@
+/** Pure logic behind the face routines, morning check and color quiz. Run: npm run test:unit */
+import { describe, test } from "node:test";
+import assert from "node:assert/strict";
+import { LIVE_MOVES, ROUTINES, nextRep, routineSeconds, suggestRoutine } from "../../src/data/routines";
+import { facePatterns, puffScore, yesterdayMealFactors } from "../../src/lib/faceCheck";
+import { PALETTES, UNDERTONE_Q, scoreUndertone } from "../../src/data/colors";
+import type { FaceCheck, Meal } from "../../src/lib/life";
+
+const fc = (date: string, face: number, f: Partial<FaceCheck["factors"]> = {}, ai?: FaceCheck["ai"]): FaceCheck => ({
+  id: date, date, time: "08:00", face, underEye: face, ai,
+  factors: { salty: false, alcohol: false, lateMeal: false, workout: false, cried: false, ...f },
+});
+
+describe("live rep counter", () => {
+  const jaw = LIVE_MOVES.find((m) => m.id === "jaw")!;
+  test("counts one rep only after going up then down", () => {
+    let s = { up: false, reps: 0 };
+    for (const v of [0.05, 0.2, 0.4, 0.3, 0.2, 0.1, 0.05]) s = nextRep(s, v, jaw);
+    assert.equal(s.reps, 1);
+  });
+  test("jitter between thresholds does not count", () => {
+    let s = { up: false, reps: 0 };
+    for (const v of [0.2, 0.3, 0.2, 0.3, 0.15]) s = nextRep(s, v, jaw);
+    assert.equal(s.reps, 0);
+  });
+  test("every move has down < up", () => { for (const m of LIVE_MOVES) assert.ok(m.down < m.up, m.id); });
+});
+
+describe("routines", () => {
+  test("all routines have steps, sources and honest text", () => {
+    for (const r of ROUTINES) {
+      assert.ok(r.steps.length > 0 && routineSeconds(r) > 0, r.id);
+      assert.ok(r.sources.length > 0 && r.honest.length > 10, r.id);
+    }
+  });
+  test("suggestion follows the morning check and the hour", () => {
+    assert.equal(suggestRoutine({ face: 1, underEye: 3 }, 9).id, "eye-rest");
+    assert.equal(suggestRoutine({ face: 3, underEye: 1 }, 15).id, "depuff-am");
+    assert.equal(suggestRoutine(undefined, 21).id, "evening-release");
+    assert.equal(suggestRoutine(undefined, 14).id, "jaw-neck");
+  });
+});
+
+describe("morning face check", () => {
+  test("score uses usable AI estimate, else self-rating", () => {
+    assert.equal(puffScore(fc("2026-01-01", 2)), 5);
+    assert.equal(puffScore(fc("2026-01-01", 2, {}, { photoUsable: true, puffiness: 3, underEye: 1, cheeks: 1, jaw: 0, lighting: "", note: "", source: "ai" })), 3);
+    assert.equal(puffScore(fc("2026-01-01", 4, {}, { photoUsable: false, puffiness: 0, underEye: 0, cheeks: 0, jaw: 0, lighting: "", note: "", source: "ai" })), 10);
+  });
+  test("patterns need 3 mornings with and without", () => {
+    const few = [fc("d1", 3, { salty: true }), fc("d2", 3, { salty: true }), fc("d3", 1), fc("d4", 1), fc("d5", 1)];
+    assert.equal(facePatterns(few).find((p) => p.key === "salty"), undefined);
+    const enough = [...few, fc("d6", 3, { salty: true })];
+    const p = facePatterns(enough).find((x) => x.key === "salty")!;
+    assert.equal(p.nWith, 3);
+    assert.ok(p.withAvg > p.withoutAvg);
+  });
+  test("sleep pattern ignores mornings without sleep data", () => {
+    const xs = [1, 2, 3].map((i) => fc(`a${i}`, 3, { sleepH: 5 })).concat([1, 2, 3].map((i) => fc(`b${i}`, 0, { sleepH: 8 })), [fc("c", 4)]);
+    const p = facePatterns(xs).find((x) => x.key === "sleep")!;
+    assert.equal(p.nWith + p.nWithout, 6);
+  });
+  test("yesterday meals give salty / late factors", () => {
+    const meals = [{ date: "2026-01-01", time: "21:30", salty: true }, { date: "2026-01-02", time: "08:00" }] as Meal[];
+    assert.deepEqual(yesterdayMealFactors(meals, "2026-01-01"), { salty: true, lateMeal: true });
+    assert.deepEqual(yesterdayMealFactors(meals, "2026-01-02"), { salty: false, lateMeal: false });
+  });
+});
+
+describe("color quiz", () => {
+  test("clear answers give warm / cool, mixed gives neutral", () => {
+    const pick = (i: number) => Object.fromEntries(UNDERTONE_Q.map((q) => [q.id, q.options[i].value]));
+    assert.equal(scoreUndertone(pick(0)), "warm");
+    assert.equal(scoreUndertone(pick(1)), "cool");
+    assert.equal(scoreUndertone(pick(2)), "neutral");
+    assert.equal(scoreUndertone({ veins: "green", jewelry: "silver" }), "neutral");
+  });
+  test("palettes have valid hex colors", () => {
+    for (const p of Object.values(PALETTES)) for (const s of [...p.best, ...p.neutrals, ...p.careful]) assert.match(s.hex, /^#[0-9A-F]{6}$/i);
+  });
+});

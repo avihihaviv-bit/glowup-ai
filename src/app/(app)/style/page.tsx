@@ -1,4 +1,7 @@
 "use client";
+import Link from "next/link";
+import { useStore } from "@/lib/store";
+import { CONTRAST_LABEL, UNDERTONE_LABEL } from "@/data/colors";
 import { useState } from "react";
 import { Shirt, Sparkles } from "lucide-react";
 import { useAIStatus } from "@/lib/api";
@@ -31,6 +34,7 @@ export default function StylePage() {
         icon={<Shirt className="size-5" />}
         actions={record && <CloseResult onClick={() => setRecord(null)} />}
       />
+      <ColorsLink />
       {record ? (
         <StyleResult r={record.result as StyleAnalysis} source={record.source} fallback={record.fallback} />
       ) : (
@@ -98,5 +102,15 @@ export default function StylePage() {
       )}
       <AnalysisHistory type="style" onOpen={setRecord} />
     </div>
+  );
+}
+
+function ColorsLink() {
+  const p = useStore((s) => s.colorProfile);
+  return (
+    <Link href="/colors" className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-3 text-sm">
+      <span className="min-w-0"><span className="font-semibold">ניתוח צבעים אישי</span> <span className="text-muted">{p ? `· גוון ${UNDERTONE_LABEL[p.undertone]}, ניגודיות ${CONTRAST_LABEL[p.contrast]}` : "· שאלון של דקה לפלטה שמחמיאה לך"}</span></span>
+      <span className="shrink-0 text-accent">←</span>
+    </Link>
   );
 }

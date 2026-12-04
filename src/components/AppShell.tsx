@@ -48,6 +48,9 @@ import {
   ShowerHead,
   ListChecks,
   ShoppingBag,
+  Sun,
+  Timer,
+  SwatchBook,
 } from "lucide-react";
 import { useStore, computeXP, computeStreak } from "@/lib/store";
 import { levelFor } from "@/lib/plan";
@@ -106,6 +109,8 @@ export const NAV_GROUPS: { key: string; items: NavItem[] }[] = [
       { href: "/fragrance", key: "nav.fragrance", icon: SprayCan },
       { href: "/advisor", key: "nav.advisor", icon: WandSparkles },
       { href: "/debloat", key: "nav.debloat", icon: Waves },
+      { href: "/face-check", key: "nav.faceCheck", icon: Sun },
+      { href: "/face-routines", key: "nav.faceRoutines", icon: Timer },
     ],
   },
   {
@@ -114,6 +119,7 @@ export const NAV_GROUPS: { key: string; items: NavItem[] }[] = [
       { href: "/outing", key: "nav.outing", icon: PartyPopper },
       { href: "/outfits", key: "nav.outfits", icon: Shirt },
       { href: "/style", key: "nav.style", icon: Palette },
+      { href: "/colors", key: "nav.colors", icon: SwatchBook },
       { href: "/scanner", key: "nav.scanner", icon: ScanBarcode },
       { href: "/quickfix", key: "nav.quickfix", icon: Siren },
     ],
@@ -133,7 +139,7 @@ const ALL = NAV_GROUPS.flatMap((g) => g.items);
 const MOBILE = ["/", "/face", "/concerns", "/coach"];
 
 function isActive(path: string, href: string) {
-  return href === "/" ? path === "/" : path.startsWith(href);
+  return href === "/" ? path === "/" : path === href || path.startsWith(href + "/");
 }
 
 export function AppShell({ children }: { children: ReactNode }) {

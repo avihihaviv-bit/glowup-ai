@@ -6,7 +6,7 @@ import {
   ConcernAnalysisSchema,
   AdviceSchema,
   ModuleAdviceSchema,
-  MealEstimateSchema,
+  MealEstimateSchema, FaceCheckSchema,
   type AdviceRequestT,
   FaceScanReportSchema,
   SkinScanSchema,
@@ -339,6 +339,17 @@ ${MODULE_RULES[input.module] ?? ""}
 - productTypes: סוגי מוצרים כלליים בלבד.${langRule(input.profile)}`;
   const text = `נתוני המשתמש:\n${input.context}\n${profileText(input.profile)}\n${input.question ? `שאלת המשתמש: ${input.question}` : "תן את ההמלצה האישית להיום ולשבוע הקרוב."}`;
   return parseWith(ModuleAdviceSchema, system, [{ type: "text", text }], "low", { task: `module-${input.module}`, tier: "balanced" });
+}
+
+export async function faceCheck(image: { mediaType: "image/jpeg" | "image/png" | "image/webp"; data: string }, profile?: unknown) {
+  const system = `אתה בודק נפיחות פנים זמנית בתמונת בוקר, עבור יומן אישי. הערך רק נפיחות נראית לעין (מתחת לעיניים, לחיים, קו הלסת) שנובעת מנוזלים ושינה. זו הערכה גסה: תאורה, זווית, מצלמה ושעה משפיעות מאוד — ציין זאת ב-lighting.
+אסור: ציון מראה או אטרקטיביות, הערות על מבנה פנים, עצמות, משקל או אחוז שומן, אבחון רפואי. אם הפנים לא ברורות: photoUsable=false וכל הערכים 0.
+note: משפט-שניים חמים ומעשיים (שינה, שתייה רגילה, קירור עדין, תנועה). אם נראית נפיחות חריגה או חד-צדדית, או נפיחות עם כאב/אדמומיות — המלץ לפנות לרופא.
+${SAFETY_RULES}${langRule(profile)}`;
+  return parseWith(FaceCheckSchema, system, [
+    { type: "image", source: { type: "base64", media_type: image.mediaType, data: image.data } },
+    { type: "text", text: "הערך נפיחות זמנית בתמונה." },
+  ], "low", { task: "face-check", tier: "balanced" });
 }
 
 export async function estimateMeal(image: { mediaType: "image/jpeg" | "image/png" | "image/webp"; data: string }, profile?: unknown) {

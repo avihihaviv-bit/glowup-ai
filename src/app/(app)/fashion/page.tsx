@@ -1,4 +1,5 @@
 "use client";
+import { CONTRAST_LABEL, UNDERTONE_LABEL } from "@/data/colors";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Shirt, Footprints, Watch, CloudSun, PartyPopper, Plus, Trash2, Shuffle, Palette } from "lucide-react";
@@ -57,6 +58,7 @@ export default function FashionPage() {
   return (
     <div className="space-y-5">
       <ModuleHero id="style" stat={<div className="grid grid-cols-3 gap-2"><Stat label="פריטים" value={wardrobe.length} /><Stat label="נעליים" value={wardrobe.filter((w) => w.slot === "shoes").length} /><Stat label="לוקים שמורים" value={outfits.length} /></div>} />
+      <ColorsLink />
       <ModuleTabs
         tabs={[
           { id: "today", label: "מה ללבוש היום", content: <div className="grid gap-4 lg:grid-cols-2"><WeatherOutfit /><TodayActions id="style" /></div> },
@@ -199,5 +201,15 @@ function ColorMatch() {
       <p className={cn("rounded-2xl p-3 text-sm", h.ok ? "bg-green-soft text-green" : "bg-warn-bg text-warn")}>{h.text}</p>
       <p className="text-xs text-dim">כלל אצבע, לא חוק: בסיס ניטרלי ופריט צבעוני אחד. סטייל הוא העדפה אישית.</p>
     </Card>
+  );
+}
+
+function ColorsLink() {
+  const p = useStore((s) => s.colorProfile);
+  return (
+    <Link href="/colors" className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-3 text-sm">
+      <span className="min-w-0"><span className="font-semibold">ניתוח צבעים אישי</span> <span className="text-muted">{p ? `· גוון ${UNDERTONE_LABEL[p.undertone]}, ניגודיות ${CONTRAST_LABEL[p.contrast]}` : "· שאלון של דקה לפלטה שמחמיאה לך"}</span></span>
+      <span className="shrink-0 text-accent">←</span>
+    </Link>
   );
 }

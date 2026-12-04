@@ -28,7 +28,7 @@ import type {
 } from "./types";
 import { addDays, dateKey } from "./utils";
 import type { AdvisorPref, AdviceEntry } from "./advisor";
-import type { CatalogProduct, Challenge, EveningRoutine, FoodPrefs, GroceryItem, Habit, JournalEntry, Meal, MealSlot, ModuleAdviceRecord, ModuleId, MoodEntry, PostureEntry, PracticeEntry, Reminder, ScheduleBlock, SleepEntry, WeeklyGoal, WorkoutTemplate } from "./life";
+import type { CatalogProduct, Challenge, ColorProfile, EveningRoutine, FaceCheck, FoodPrefs, GroceryItem, Habit, JournalEntry, Meal, MealSlot, ModuleAdviceRecord, ModuleId, MoodEntry, PostureEntry, PracticeEntry, Reminder, ScheduleBlock, SleepEntry, WeeklyGoal, WorkoutTemplate } from "./life";
 import type { AdvisorCat } from "@/data/advisor";
 import { tasksForDate, XP } from "./plan";
 import { clearImages, deleteImage } from "./images";
@@ -103,6 +103,8 @@ interface State {
   moduleDone: Record<string, string[]>;
   favs: string[];
   moduleAdvice: Partial<Record<ModuleId, ModuleAdviceRecord>>;
+  faceChecks: FaceCheck[];
+  colorProfile: ColorProfile | null;
 }
 
 export interface BodyMetric {
@@ -140,6 +142,8 @@ interface Actions {
   /** Generic updater for the lifestyle modules (keeps the store API small). */
   patch: (fn: (s: State) => Partial<State>) => void;
   toggleModuleDone: (key: string, date?: string) => void;
+  /** mark an action done today (idempotent, unlike toggle) */
+  markModuleDone: (key: string, date?: string) => void;
   toggleFav: (key: string) => void;
   removeAdvice: (id: string) => void;
   toggleTipFavorite: (id: string) => void;
@@ -264,6 +268,8 @@ const initial: State = {
   moduleDone: {},
   favs: [],
   moduleAdvice: {},
+  faceChecks: [],
+  colorProfile: null,
 };
 
 export const useStore = create<State & Actions>()(
@@ -317,6 +323,8 @@ export const useStore = create<State & Actions>()(
       removeFragrance: (id) =>
         set((s) => ({ fragrances: s.fragrances.filter((x) => x.id !== id), fragranceLog: s.fragranceLog.filter((l) => l.fragranceId !== id) })),
       patch: (fn) => set((s) => fn(s)),
+      markModuleDone: (key, date = dateKey()) =>
+        set((s) => ((s.moduleDone[date] ?? []).includes(key) ? {} : { moduleDone: { ...s.moduleDone, [date]: [...(s.moduleDone[date] ?? []), key] } })),
       toggleModuleDone: (key, date = dateKey()) =>
         set((s) => {
           const cur = s.moduleDone[date] ?? [];

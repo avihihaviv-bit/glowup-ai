@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test:ai": "node --conditions=react-server --import tsx --test tests/ai/router.test.ts"
+    "test:ai": "node --conditions=react-server --import tsx --test tests/ai/router.test.ts",
+    "test:unit": "node --import tsx --test tests/unit/features.test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.12.0",

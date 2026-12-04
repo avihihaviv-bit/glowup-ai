@@ -8,8 +8,9 @@ import type { FaceLandmarker as FL, FaceLandmarkerResult } from "@mediapipe/task
  */
 let imageRunner: Promise<FL> | null = null;
 let videoRunner: Promise<FL> | null = null;
+let blendRunner: Promise<FL> | null = null;
 
-async function create(mode: "IMAGE" | "VIDEO"): Promise<FL> {
+async function create(mode: "IMAGE" | "VIDEO", blendshapes = false): Promise<FL> {
   const { FaceLandmarker, FilesetResolver } = await import("@mediapipe/tasks-vision");
   const fileset = await FilesetResolver.forVisionTasks("/mediapipe/wasm");
   const opts = (delegate: "GPU" | "CPU") => ({
@@ -17,7 +18,7 @@ async function create(mode: "IMAGE" | "VIDEO"): Promise<FL> {
     runningMode: mode,
     numFaces: 1,
     outputFacialTransformationMatrixes: true,
-    outputFaceBlendshapes: false,
+    outputFaceBlendshapes: blendshapes,
   });
   try {
     return await FaceLandmarker.createFromOptions(fileset, opts("GPU"));
@@ -40,6 +41,15 @@ export function getVideoLandmarker() {
     throw e;
   });
   return videoRunner;
+}
+
+/** Video landmarker that also returns expression scores (blendshapes), for the live exercise coach. */
+export function getBlendLandmarker() {
+  blendRunner ??= create("VIDEO", true).catch((e) => {
+    blendRunner = null;
+    throw e;
+  });
+  return blendRunner;
 }
 
 export async function getTesselation() {

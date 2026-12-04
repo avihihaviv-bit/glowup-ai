@@ -72,6 +72,8 @@ function LogMeal() {
   const [slot, setSlot] = useState<MealSlot>(defaultSlot());
   const [q, setQ] = useState("");
   const [items, setItems] = useState<MealItem[]>([]);
+  const [salty, setSalty] = useState<boolean | null>(null);
+  const autoSalty = items.some((it) => FOODS.find((f) => f.name === it.name)?.salt === "high") || items.filter((it) => FOODS.find((f) => f.name === it.name)?.salt).length >= 2;
   const [off, setOff] = useState<OffFood[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [free, setFree] = useState("");
@@ -102,7 +104,7 @@ function LogMeal() {
         <ul className="space-y-1.5">
           {local.map((f) => (
             <li key={f.id} className="flex items-center gap-2 rounded-xl border border-line bg-white p-2 text-sm">
-              <span className="min-w-0 flex-1 truncate">{f.name} <span className="text-xs text-dim">· {f.portionLabel} ({f.portion} ג׳)</span></span>
+              <span className="min-w-0 flex-1 truncate">{f.name} <span className="text-xs text-dim">· {f.portionLabel} ({f.portion} ג׳)</span>{f.salt && <span className="ms-1 text-[11px] text-warn">· {f.salt === "high" ? "מלוח" : "מעט מלוח"}</span>}</span>
               <Button size="sm" variant="secondary" onClick={() => setItems([...items, nutritionFor(f.id, f.portion)])}>+ מנה</Button>
             </li>
           ))}
@@ -141,7 +143,11 @@ function LogMeal() {
               <button aria-label="הסרה" onClick={() => setItems(items.filter((_, j) => j !== i))} className="grid size-9 place-items-center text-dim hover:text-danger"><Trash2 className="size-4" /></button>
             </div>
           ))}
-          <Button className="w-full" icon={<Check className="size-4" />} onClick={() => { addMeal({ date: dateKey(), time: nowTime(), slot, title: items.map((i) => i.name).join(", ").slice(0, 80), items, source: "food-db", estimate: true }); setItems([]); setQ(""); setOff(null); }}>שמירת הארוחה</Button>
+          <label className="flex min-h-10 items-center gap-2 text-sm text-muted">
+            <input type="checkbox" className="size-4 accent-[var(--accent)]" checked={salty ?? autoSalty} onChange={(e) => setSalty(e.target.checked)} />
+            ארוחה מלוחה (נקניקים, גבינות מלוחות, רטבים, חטיפים, מסעדה)
+          </label>
+          <Button className="w-full" icon={<Check className="size-4" />} onClick={() => { addMeal({ date: dateKey(), time: nowTime(), slot, title: items.map((i) => i.name).join(", ").slice(0, 80), items, source: "food-db", estimate: true, salty: salty ?? autoSalty }); setItems([]); setQ(""); setOff(null); setSalty(null); }}>שמירת הארוחה</Button>
           <p className="text-[11px] text-dim">מזון כללי: ערכי ייחוס מ-USDA FoodData Central, הערכה. מוצרים ארוזים: ערכים מתווית המוצר ב-Open Food Facts.</p>
         </div>
       )}
@@ -171,7 +177,7 @@ function MealPhoto() {
   }
   async function save() {
     if (!est || !img) return;
-    addMeal({ date: dateKey(), time: nowTime(), slot: defaultSlot(), title: est.description.slice(0, 80), items: est.items.map((i) => ({ name: `${i.name} (${i.portion})`, grams: i.grams, kcal: i.kcal, protein: i.protein, carbs: i.carbs, fat: i.fat })), source: "photo-estimate", estimate: true, imageId: await saveImage(img) });
+    addMeal({ date: dateKey(), time: nowTime(), slot: defaultSlot(), title: est.description.slice(0, 80), items: est.items.map((i) => ({ name: `${i.name} (${i.portion})`, grams: i.grams, kcal: i.kcal, protein: i.protein, carbs: i.carbs, fat: i.fat })), source: "photo-estimate", estimate: true, imageId: await saveImage(img), salty: est.saltLevel === "high" });
     setEst(null);
     setImg(null);
   }
@@ -193,6 +199,7 @@ function MealPhoto() {
             <p className="font-semibold">{est.description}</p>
             <ul className="space-y-1">{est.items.map((i, k) => <li key={k} className="text-muted">{i.name} · {i.portion} · ≈{i.kcal} קק״ל · ≈{i.protein} ג׳ חלבון</li>)}</ul>
             <p className="font-semibold">סה״כ משוער: ≈{Math.round(est.items.reduce((a, i) => a + i.kcal, 0))} קק״ל, ≈{Math.round(est.items.reduce((a, i) => a + i.protein, 0))} ג׳ חלבון</p>
+            {est.saltLevel === "high" && <p className="text-xs text-warn">נראית מלוחה יחסית (הערכה). זה בסדר מדי פעם; ארוחות מלוחות יכולות להגביר נפיחות בבוקר שאחרי.</p>}
             {est.uncertainty.length > 0 && <p className="flex gap-1.5 text-xs text-warn"><AlertTriangle className="mt-0.5 size-3.5 shrink-0" /> לא ניתן לדעת מתמונה: {est.uncertainty.join(", ")}</p>}
             {est.suggestions.length > 0 && <p className="text-xs text-muted">{est.suggestions.join(" · ")}</p>}
             <Button className="w-full" onClick={save}>שמירה ביומן (מסומן כהערכה)</Button>
@@ -220,7 +227,8 @@ function TodayMeals({ minor }: { minor: boolean }) {
             {meals.map((m) => (
               <li key={m.id} className="flex items-start gap-2 rounded-2xl border border-line bg-white p-3 text-sm">
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-1.5"><b>{SLOT[m.slot]}</b><span className="text-xs text-dim">{m.time}</span>{m.source === "photo-estimate" && <Badge tone="warn">מתמונה, הערכה</Badge>}</div>
+                  <div className="flex flex-wrap items-center gap-1.5"><b>{SLOT[m.slot]}</b><span className="text-xs text-dim">{m.time}</span>{m.source === "photo-estimate" && <Badge tone="warn">מתמונה, הערכה</Badge>}
+                    <button type="button" aria-pressed={Boolean(m.salty)} onClick={() => patch((s) => ({ meals: s.meals.map((x) => (x.id === m.id ? { ...x, salty: !x.salty } : x)) }))} className={m.salty ? "rounded-full bg-warn-bg px-2 py-0.5 text-[11px] text-warn" : "rounded-full border border-line px-2 py-0.5 text-[11px] text-dim"}>{m.salty ? "מלוח" : "סימון כמלוח"}</button></div>
                   <p className="truncate text-muted">{m.title}</p>
                   <p className="text-xs text-dim">חלבון ≈{sum(m.items, "protein")} ג׳{!minor && ` · ≈${sum(m.items, "kcal")} קק״ל`}</p>
                 </div>

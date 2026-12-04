@@ -36,6 +36,7 @@ export function focusActions(s: S): { text: string; href: string; module: Module
   const out: { text: string; href: string; module: ModuleId }[] = [];
   const hour = new Date().getHours();
   if (!L.sleep.lastNight && hour < 14) out.push({ text: "לתעד את השינה של הלילה", href: "/sleep", module: "sleep" });
+  if (!L.face.checkedToday && hour >= 5 && hour < 12) out.push({ text: "בדיקת בוקר לנפיחות (דקה)", href: "/face-check", module: "hydration" });
   if (!L.stress.today) out.push({ text: "צ׳ק-אין מצב רוח של דקה", href: "/stress", module: "stress" });
   if (L.habits.today > L.habits.doneToday && hour >= 17) out.push({ text: `לסמן הרגלים (${L.habits.doneToday}/${L.habits.today})`, href: "/habits", module: "habits" });
   const range = hydrationRange(ageOf(s), L.fitness.workouts7);

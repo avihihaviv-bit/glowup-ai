@@ -62,6 +62,8 @@ export interface Meal {
   estimate: boolean;
   imageId?: string;
   note?: string;
+  /** user-marked or estimated as a salty meal (for the morning puffiness patterns) */
+  salty?: boolean;
 }
 
 export interface FoodPrefs {
@@ -235,4 +237,28 @@ export function timeToMinutes(t: string) {
 /** Sunday date key of the week containing `key`. */
 export function weekKey(key: string) {
   return addDays(key, -parseKey(key).getDay());
+}
+
+/** Morning face check: self-rating plus an optional photo estimate. Puffiness only, never looks. */
+export interface FaceCheck {
+  id: string;
+  date: string;
+  time: string;
+  /** self-rated 0 (none) .. 4 (a lot) */
+  face: number;
+  underEye: number;
+  photoId?: string;
+  ai?: { photoUsable: boolean; puffiness: number; underEye: number; cheeks: number; jaw: number; lighting: string; note: string; source: "ai" | "local" };
+  factors: { sleepH?: number; salty: boolean; alcohol: boolean; lateMeal: boolean; workout: boolean; cried: boolean };
+  routineDone?: string;
+}
+
+export type Undertone = "warm" | "cool" | "neutral";
+export interface ColorProfile {
+  date: string;
+  undertone: Undertone;
+  contrast: "low" | "medium" | "high";
+  answers: Record<string, string>;
+  source: "quiz" | "ai";
+  note?: string;
 }

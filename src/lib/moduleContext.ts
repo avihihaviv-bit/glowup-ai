@@ -39,6 +39,8 @@ export function lifeSummary(s: S = useStore.getState()) {
   const mealsToday = s.meals.filter((m) => m.date === today);
   const proteinToday = mealsToday.reduce((a, m) => a + m.items.reduce((b, i) => b + (i.protein ?? 0), 0), 0);
   const postureWeek = week.map((d) => s.postureLog[d]).filter(Boolean);
+  const faceToday = s.faceChecks.find((c) => c.date === today);
+  const faceWeek = s.faceChecks.filter((c) => week.includes(c.date));
   const upcoming = s.outings.filter((o) => o.start.slice(0, 10) >= today).sort((a, b) => a.start.localeCompare(b.start))[0];
   return {
     today,
@@ -52,6 +54,13 @@ export function lifeSummary(s: S = useStore.getState()) {
     style: { wardrobe: s.wardrobe.length, outfits: s.outfits.length },
     confidence: { challengesDone: Object.keys(s.confidenceDone).length, practice7: s.practice.filter((p) => week.includes(p.date)).length },
     products: { saved: s.catalog.length, owned: s.catalog.filter((p) => p.owned).length + s.products.length, wishlist: s.catalog.filter((p) => p.wishlist).length },
+    face: {
+      checkedToday: Boolean(faceToday),
+      today: faceToday ? { face: faceToday.face, underEye: faceToday.underEye, aiPuffiness: faceToday.ai?.photoUsable ? faceToday.ai.puffiness : null, routineDone: Boolean(faceToday.routineDone) } : null,
+      checks7: faceWeek.length,
+      routines7: week.reduce((a, d) => a + (s.moduleDone[d] ?? []).filter((k) => k.startsWith("face:")).length, 0),
+    },
+    colors: s.colorProfile ? { undertone: s.colorProfile.undertone, contrast: s.colorProfile.contrast } : null,
     upcomingEvent: upcoming ? { title: upcoming.title, type: upcoming.type, date: upcoming.start.slice(0, 10) } : null,
   };
 }
@@ -75,7 +84,7 @@ export function moduleContext(id: ModuleId, s: S = useStore.getState()): string 
       `ארוחות היום: ${L.nutrition.mealsToday}, חלבון מתועד היום: ${L.nutrition.proteinToday} גרם`,
       `אימונים השבוע: ${L.fitness.workouts7} (${L.fitness.minutes7} דקות)`,
     ],
-    hydration: [`שתייה היום: ${L.water.todayMl} מ״ל, ממוצע 7 ימים: ${L.water.avg7Ml ?? "—"} מ״ל`, `אימונים השבוע: ${L.fitness.workouts7}`],
+    hydration: [`שתייה היום: ${L.water.todayMl} מ״ל, ממוצע 7 ימים: ${L.water.avg7Ml ?? "—"} מ״ל`, `אימונים השבוע: ${L.fitness.workouts7}`, `בדיקת נפיחות בוקר היום: ${L.face.today ? `פנים ${L.face.today.face}/4, עיניים ${L.face.today.underEye}/4` : "לא בוצעה"}`],
     fitness: [
       `אימונים 7 ימים: ${L.fitness.workouts7}, ${L.fitness.minutes7} דקות; אחרון: ${L.fitness.lastWorkout ?? "אין"}`,
       `רמת כושר (דיווח): ${s.profile?.fitnessLevel ?? "—"}`,
@@ -89,6 +98,7 @@ export function moduleContext(id: ModuleId, s: S = useStore.getState()): string 
     style: [
       `פריטים בארון: ${L.style.wardrobe} (${s.wardrobe.map((w) => `${w.slot}:${w.color}`).slice(0, 20).join(", ")})`,
       `אירוע קרוב: ${L.upcomingEvent ? `${L.upcomingEvent.title} (${L.upcomingEvent.type}) ב-${L.upcomingEvent.date}` : "אין"}`,
+      `ניתוח צבעים (שאלון): ${L.colors ? `גוון ${L.colors.undertone}, ניגודיות ${L.colors.contrast}` : "לא בוצע"}`,
       `צורת פנים (אם ידועה): ${s.manualFaceShape ?? s.scans[0]?.observations?.shapeGuess ?? "—"}`,
     ],
     confidence: [`אתגרים שהושלמו: ${L.confidence.challengesDone}, תרגולים השבוע: ${L.confidence.practice7}`, `מצב רוח ממוצע: ${L.stress.avgMood7 ?? "—"}/5`],

@@ -408,12 +408,30 @@ export const MealEstimateSchema = z.object({
     }),
   ),
   confidence: z.enum(["low", "medium", "high"]),
+  saltLevel: z.enum(["low", "medium", "high"]).describe("Rough guess of how salty the meal looks (processed meat, cheese, sauces, pickles, fried/fast food = high). An estimate only."),
   uncertainty: z.array(z.string()).describe("What can't be known from a photo (oil, sauces, hidden ingredients, exact portion)"),
   suggestions: z.array(z.string()).describe("1-3 supportive, non-restrictive suggestions (e.g. add vegetables or protein)"),
 });
 export type MealEstimate = z.infer<typeof MealEstimateSchema>;
 
 export const MealScanRequest = z.object({
+  image: z.object({ mediaType: z.enum(["image/jpeg", "image/png", "image/webp"]), data: z.string().max(7_000_000) }),
+  profile: z.lazy(() => ProfileContext).optional(),
+});
+
+/** Morning face check: visible temporary puffiness only. Never looks, attractiveness or diagnosis. */
+export const FaceCheckSchema = z.object({
+  photoUsable: z.boolean().describe("false if the face is not clearly visible, too dark, blurry or at a strong angle"),
+  puffiness: z.number().min(0).max(10).describe("Visible temporary puffiness overall, 0 = none visible, 10 = very puffy. A rough visual estimate."),
+  underEye: z.number().min(0).max(3).describe("Visible under-eye puffiness 0-3"),
+  cheeks: z.number().min(0).max(3).describe("Visible cheek/face puffiness 0-3"),
+  jaw: z.number().min(0).max(3).describe("Visible softness/puffiness along the jaw 0-3 (water retention only, not bone structure)"),
+  lighting: z.string().describe("Short note on lighting/angle that limits the estimate"),
+  note: z.string().describe("One or two kind, practical sentences in the user's language. No judgement of looks."),
+});
+export type FaceCheckResult = z.infer<typeof FaceCheckSchema>;
+
+export const FaceCheckRequest = z.object({
   image: z.object({ mediaType: z.enum(["image/jpeg", "image/png", "image/webp"]), data: z.string().max(7_000_000) }),
   profile: z.lazy(() => ProfileContext).optional(),
 });
