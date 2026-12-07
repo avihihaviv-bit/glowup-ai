@@ -26,6 +26,7 @@ export const ADAPTERS: Record<string, Factory> = {
       maxTokensField: "max_tokens",
       maxOutputTokens: Number(c.extra?.maxTokens) || 12000,
       richModelList: true,
+      verifyPath: "/key", // /models is public, so it can't tell a bad key from a good one
       streamUsageOption: true,
       extraHeaders: { "X-Title": "GLOWUP AI", ...(c.extra?.appUrl ? { "HTTP-Referer": c.extra.appUrl } : {}) },
       // Only endpoints that support the parameters we send; never endpoints that keep prompt data unless opted in.

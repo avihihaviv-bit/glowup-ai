@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 /**
  * Multi-provider AI router.
  *
@@ -102,6 +103,9 @@ export class AIRouter {
 
     const { handle, first, it } = opened;
     const ps = providerState(served.cfg.id);
+    // The chunks are read later by the response stream, outside this request's async scope: keep the
+    // scope (server or the user's own-key scope) so a late error is logged where it belongs.
+    const inScope = AsyncLocalStorage.snapshot();
     const now = this.now;
     const scrub = (m: string) => this.scrub(m);
     async function* chunks() {
@@ -116,7 +120,7 @@ export class AIRouter {
         const e = classifyThrown(err);
         ps.failures[e.kind] = (ps.failures[e.kind] ?? 0) + 1;
         ps.lastError = { kind: e.kind, status: e.opts.status, at: now(), message: scrub(e.message) };
-        log({ requestId, task: opts.task, provider: served.cfg.id, model: served.model.id, keyId: served.keyId, attempt: 0, outcome: "stream_error", kind: e.kind, status: e.opts.status, latencyMs: now() - served.startedAt, note: "failed after first token; no failover" });
+        inScope(log, { requestId, task: opts.task, provider: served.cfg.id, model: served.model.id, keyId: served.keyId, attempt: 0, outcome: "stream_error", kind: e.kind, status: e.opts.status, latencyMs: now() - served.startedAt, note: "failed after first token; no failover" });
         throw e;
       }
     }
@@ -394,9 +398,10 @@ export class AIRouter {
     return Promise.all(
       cfg.keys.map(async (key, i) => {
         const keyId = keyState(cfg.id, key, i).id;
-        if (!adapter.listModels) return { keyId, ok: true };
         try {
-          const list = await adapter.listModels(key, AbortSignal.timeout(10_000));
+          if (adapter.verifyKey) await adapter.verifyKey(key, AbortSignal.timeout(10_000));
+          else if (!adapter.listModels) return { keyId, ok: false, kind: "capability" as ErrorKind, detail: "no way to check this key" };
+          const list = adapter.listModels ? await adapter.listModels(key, AbortSignal.timeout(10_000)) : null;
           return { keyId, ok: true, models: list?.length };
         } catch (raw) {
           const e = classifyThrown(raw);

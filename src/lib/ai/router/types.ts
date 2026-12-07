@@ -86,6 +86,8 @@ export interface ProviderAdapter {
   label: string;
   /** Returns the model ids this account can use, or null when listing isn't possible. */
   listModels?(key: string, signal: AbortSignal): Promise<{ id: string; vision?: boolean; json?: boolean }[] | null>;
+  /** Free authenticated call that fails for a bad key. Needed where listModels is public or missing. */
+  verifyKey?(key: string, signal: AbortSignal): Promise<void>;
   generateObject(req: ObjectRequest, ctx: CallContext, jsonMode: JsonMode): Promise<{ text: string; usage?: Usage; parsed?: unknown }>;
   stream(req: StreamRequest, ctx: CallContext): Promise<StreamHandle>;
   /** JSON strategies to try in order (first that the model accepts is remembered). */

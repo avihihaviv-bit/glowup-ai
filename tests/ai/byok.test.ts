@@ -70,3 +70,29 @@ describe("scope isolation", () => {
     assert.deepEqual(readUserKeys(new Request("http://x", { headers: { cookie: `${KEY_COOKIE}=${sealKeys({ groq: GROQ })}` } })), { groq: GROQ });
   });
 });
+
+describe("real key check", () => {
+  test("OpenRouter key is checked on the authenticated endpoint, not the public model list", async () => {
+    const http = await import("node:http");
+    const srv = http.createServer((req, res) => {
+      if (req.url === "/or/models") { res.writeHead(200, { "content-type": "application/json" }); return res.end('{"data":[{"id":"m"}]}'); }
+      const good = req.headers.authorization === "Bearer sk-or-v1-" + "g".repeat(64);
+      res.writeHead(good ? 200 : 401, { "content-type": "application/json" });
+      res.end(good ? '{"data":{"label":"x"}}' : '{"error":{"message":"No auth credentials found"}}');
+    });
+    await new Promise<void>((r) => srv.listen(0, r));
+    const port = (srv.address() as { port: number }).port;
+    process.env.OPENROUTER_BASE_URL = `http://127.0.0.1:${port}/or`;
+    try {
+      const check = (key: string) => aiScope.run({ scope: "t:" + key.slice(-3), keys: { openrouter: key } }, () => getRouter().checkKeys("openrouter"));
+      const [bad] = await check("sk-or-v1-" + "b".repeat(64));
+      const [good] = await check("sk-or-v1-" + "g".repeat(64));
+      assert.equal(bad.ok, false);
+      assert.equal(bad.kind, "auth");
+      assert.equal(good.ok, true);
+    } finally {
+      delete process.env.OPENROUTER_BASE_URL;
+      srv.close();
+    }
+  });
+});

@@ -8,7 +8,6 @@ import { buzz, say } from "./RoutinePlayer";
 
 const HE_NUM = ["", "אחת", "שתיים", "שלוש", "ארבע", "חמש", "שש", "שבע", "שמונה", "תשע", "עשר", "אחת עשרה", "שתים עשרה"];
 
-/** Pure rep counter with hysteresis, exported for tests. */
 /**
  * Live camera coach: the face model runs in the browser and reads expression signals (mouth open,
  * brows up, smile, cheek puff) to count reps out loud. No video or photo leaves the device.
@@ -16,7 +15,7 @@ const HE_NUM = ["", "אחת", "שתיים", "שלוש", "ארבע", "חמש", "�
 export function LiveCoach({ onDone }: { onDone: (move: LiveMove) => void }) {
   const [move, setMove] = useState<LiveMove>(LIVE_MOVES[0]);
   const [on, setOn] = useState(false);
-  const [status, setStatus] = useState<"idle" | "loading" | "running" | "noface" | "error" | "done">("idle");
+  const [status, setStatus] = useState<"idle" | "loading" | "running" | "noface" | "error" | "model" | "done">("idle");
   const [reps, setReps] = useState(0);
   const [level, setLevel] = useState(0);
   const video = useRef<HTMLVideoElement>(null);
@@ -27,15 +26,31 @@ export function LiveCoach({ onDone }: { onDone: (move: LiveMove) => void }) {
     let stream: MediaStream | null = null;
     let raf = 0;
     let stopped = false;
+    const el = video.current;
     counter.current = { up: false, reps: 0 };
     (async () => {
       try {
         setStatus("loading");
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
-        const v = video.current!;
+        const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+        // Cleanup may already have run (page left / stop pressed while the permission prompt was open).
+        if (stopped || !el) {
+          s.getTracks().forEach((t) => t.stop());
+          return;
+        }
+        stream = s;
+        const v = el;
         v.srcObject = stream;
         await v.play();
-        const runner = await getBlendLandmarker();
+        let runner;
+        try {
+          runner = await getBlendLandmarker();
+        } catch {
+          if (!stopped) {
+            setStatus("model");
+            setOn(false);
+          }
+          return;
+        }
         if (stopped) return;
         setStatus("running");
         say(move.cue, true);
@@ -73,6 +88,7 @@ export function LiveCoach({ onDone }: { onDone: (move: LiveMove) => void }) {
         };
         raf = requestAnimationFrame(tick);
       } catch {
+        if (stopped) return;
         setStatus("error");
         setOn(false);
       }
@@ -81,6 +97,8 @@ export function LiveCoach({ onDone }: { onDone: (move: LiveMove) => void }) {
       stopped = true;
       cancelAnimationFrame(raf);
       stream?.getTracks().forEach((t) => t.stop());
+      if (el) el.srcObject = null;
+      setStatus((st) => (st === "running" || st === "noface" || st === "loading" ? "idle" : st));
     };
   }, [on, move, onDone]);
 
@@ -108,6 +126,7 @@ export function LiveCoach({ onDone }: { onDone: (move: LiveMove) => void }) {
         </div>
       </div>
       <ProgressBar value={(reps / move.reps) * 100} />
+      {status === "model" && <p className="text-sm text-danger">מודל זיהוי הפנים לא נטען (בדקו חיבור לאינטרנט ונסו שוב). אפשר להשתמש בשגרות המודרכות למטה.</p>}
       {status === "error" && <p className="text-sm text-danger">אין גישה למצלמה. אפשר לאשר גישה בהגדרות הדפדפן, או להשתמש בשגרות המודרכות למטה.</p>}
       <div className="flex justify-center gap-2">
         {on ? (

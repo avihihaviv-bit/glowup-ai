@@ -23,6 +23,8 @@ export interface OpenAICompatOptions {
   streamUsageOption?: boolean;
   /** model list includes capability metadata (OpenRouter) */
   richModelList?: boolean;
+  /** Authenticated endpoint for checking a key when /models is public (OpenRouter: /key). */
+  verifyPath?: string;
 }
 
 function userContent(parts: Part[]) {
@@ -48,6 +50,12 @@ export function openAICompatAdapter(o: OpenAICompatOptions): ProviderAdapter {
     id: o.id,
     label: o.label,
     jsonModes: ["native", "object", "prompt"],
+
+    ...(o.verifyPath && {
+      async verifyKey(key: string, signal: AbortSignal) {
+        await call(`${o.baseUrl}${o.verifyPath}`, { headers: headers(key) }, signal);
+      },
+    }),
 
     async listModels(key, signal) {
       const res = await call(`${o.baseUrl}/models`, { headers: headers(key) }, signal);

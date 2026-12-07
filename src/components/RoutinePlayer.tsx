@@ -60,25 +60,27 @@ export function RoutinePlayer({ routine, onDone, onClose }: { routine: GuidedRou
     [routine, haptics, voice, onDone],
   );
 
+  // One tick per second. The tick reads the latest state through a ref, so side effects (voice,
+  // vibration, moving to the next step) run once per tick and never inside a state updater.
+  const tick = useRef<() => void>(() => {});
+  useEffect(() => {
+    tick.current = () => {
+      const l = left - 1;
+      if (step.sides && l === Math.floor(step.seconds / 2)) {
+        buzz(60, haptics);
+        say("צד שני", voice);
+      }
+      if (l <= 0) {
+        setLeft(0);
+        go(i + 1);
+      } else setLeft(l);
+    };
+  });
   useEffect(() => {
     if (!running) return;
-    const t = setInterval(() => {
-      setLeft((l) => {
-        const s = routine.steps[i];
-        if (s.sides && l - 1 === Math.floor(s.seconds / 2)) {
-          buzz(60, haptics);
-          say("צד שני", voice);
-        }
-        if (l <= 1) {
-          clearInterval(t);
-          setTimeout(() => go(i + 1), 0);
-          return 0;
-        }
-        return l - 1;
-      });
-    }, 1000);
+    const t = setInterval(() => tick.current(), 1000);
     return () => clearInterval(t);
-  }, [running, i, routine, go, haptics, voice]);
+  }, [running]);
 
   useEffect(() => {
     const nav = navigator as Navigator & { wakeLock?: { request: (t: "screen") => Promise<WakeLock> } };

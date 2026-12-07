@@ -7,7 +7,7 @@ import { postJSON, profileContext, useAIStatus } from "@/lib/api";
 import { blobToBase64, deleteImage, saveImage } from "@/lib/images";
 import type { FaceCheck } from "@/lib/life";
 import type { FaceCheckResult } from "@/lib/schemas";
-import { facePatterns, puffScore, yesterdayMealFactors } from "@/lib/faceCheck";
+import { facePatterns, selfScore, yesterdayMealFactors } from "@/lib/faceCheck";
 import { suggestRoutine } from "@/data/routines";
 import { addDays, cn, dateKey, heDate, lastNDays, uid } from "@/lib/utils";
 import { Badge, Button, Card, ErrorBox, PageHeader, SectionTitle, Spinner } from "@/components/ui";
@@ -45,7 +45,7 @@ export default function FaceCheckPage() {
 
   const trend = lastNDays(30).map((d) => {
     const c = checks.find((x) => x.date === d);
-    return { label: d.slice(8, 10) + "/" + d.slice(5, 7), value: c ? puffScore(c) : null };
+    return { label: d.slice(8, 10) + "/" + d.slice(5, 7), value: c ? selfScore(c) : null };
   });
   const patterns = facePatterns(checks);
   const suggestion = suggestRoutine(todayCheck, new Date().getHours());
@@ -61,10 +61,10 @@ export default function FaceCheckPage() {
         <Card className="space-y-3 bg-gradient-to-br from-white to-accent-soft" data-testid="today-check">
           <SectionTitle action={<Button size="sm" variant="secondary" onClick={() => setEditing(true)}>עדכון</Button>}>הבדיקה של היום</SectionTitle>
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            <Badge tone="accent">נפיחות {puffScore(todayCheck)}/10</Badge>
+            <Badge tone="accent">נפיחות {selfScore(todayCheck)}/10</Badge>
             <Badge>פנים: {LEVELS[todayCheck.face]}</Badge>
             <Badge>מתחת לעיניים: {LEVELS[todayCheck.underEye]}</Badge>
-            {todayCheck.ai?.source === "ai" && todayCheck.ai.photoUsable && <Badge tone="warn">כולל הערכת AI</Badge>}
+            {todayCheck.ai?.source === "ai" && todayCheck.ai.photoUsable && <Badge tone="warn">הערכת AI מהתמונה: {todayCheck.ai.puffiness}/10</Badge>}
           </div>
           {baseline && baseline.id !== todayCheck.id && <Compare base={baseline} now={todayCheck} />}
           {todayCheck.ai?.note && <p className="text-sm text-muted">{todayCheck.ai.note}</p>}
@@ -81,7 +81,7 @@ export default function FaceCheckPage() {
       <Card className="space-y-2">
         <SectionTitle>מגמה, 30 יום</SectionTitle>
         {checks.length ? <TrendArea data={trend} unit="/10" /> : <p className="text-sm text-muted">עוד אין בדיקות. אחרי כמה בקרים תראו כאן מגמה.</p>}
-        <p className="text-[11px] text-dim">ציון 0-10 מהדירוג שלך (או מהערכת ה-AI כשיש תמונה שמישה). תאורה, זווית ושעה משפיעות, אז כדאי לצלם באותו מקום ובאותה שעה.</p>
+        <p className="text-[11px] text-dim">ציון 0-10 מהדירוג העצמי שלך, כדי שכל הבקרים יהיו באותו סולם. הערכת ה-AI מהתמונה מוצגת בנפרד; תאורה, זווית ושעה משפיעות עליה, אז כדאי לצלם באותו מקום ובאותה שעה.</p>
       </Card>
 
       <Card className="space-y-3">
@@ -112,7 +112,7 @@ export default function FaceCheckPage() {
             {[photos[0], photos[photos.length - 1]].map((c) => (
               <figure key={c.id} className="space-y-1">
                 <StoredImage imageId={c.photoId} alt={`בדיקה ${c.date}`} className="aspect-[4/5] w-full rounded-2xl object-cover" />
-                <figcaption className="text-center text-xs text-muted">{heDate(c.date)} · {puffScore(c)}/10</figcaption>
+                <figcaption className="text-center text-xs text-muted">{heDate(c.date)} · {selfScore(c)}/10</figcaption>
               </figure>
             ))}
           </div>
@@ -132,7 +132,7 @@ export default function FaceCheckPage() {
                     {[typeof c.factors.sleepH === "number" && `${c.factors.sleepH} ש׳ שינה`, c.factors.salty && "מלוח", c.factors.alcohol && "אלכוהול", c.factors.lateMeal && "אוכל מאוחר", c.factors.workout && "אימון", c.factors.cried && "בכי", c.routineDone && "שגרה ✓"].filter(Boolean).join(" · ") || "בלי גורמים מסומנים"}
                   </div>
                 </div>
-                <Badge>{puffScore(c)}/10</Badge>
+                <Badge>{selfScore(c)}/10</Badge>
                 <button type="button" aria-label="מחיקת בדיקה" className="grid size-9 place-items-center rounded-xl text-dim hover:bg-surface-2" onClick={() => { deleteImage(c.photoId); useStore.getState().patch((s) => ({ faceChecks: s.faceChecks.filter((x) => x.id !== c.id) })); }}><Trash2 className="size-4" /></button>
               </li>
             ))}
@@ -144,7 +144,7 @@ export default function FaceCheckPage() {
 }
 
 function Compare({ base, now }: { base: FaceCheck; now: FaceCheck }) {
-  const d = Math.round((puffScore(now) - puffScore(base)) * 10) / 10;
+  const d = Math.round((selfScore(now) - selfScore(base)) * 10) / 10;
   const Icon = d < -0.4 ? TrendingDown : d > 0.4 ? TrendingUp : Minus;
   return (
     <p className="flex items-center gap-1.5 text-sm" data-testid="baseline-compare">

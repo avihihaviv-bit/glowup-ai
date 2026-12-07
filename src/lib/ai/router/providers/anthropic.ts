@@ -38,6 +38,14 @@ function mapError(err: unknown): ProviderError {
 
 export function anthropicAdapter(baseUrl: string): ProviderAdapter {
   return {
+    // Free authenticated call: listing models fails with 401 for a bad key and costs nothing.
+    async verifyKey(key: string, signal: AbortSignal) {
+      try {
+        await client(key, baseUrl).models.list({ limit: 1 }, { signal });
+      } catch (err) {
+        throw mapError(err);
+      }
+    },
     id: "anthropic",
     label: "Anthropic Claude",
     jsonModes: ["native"],

@@ -6,6 +6,11 @@ export function puffScore(c: FaceCheck): number {
   return Math.round(((c.face + c.underEye) / 8) * 100) / 10;
 }
 
+/** Self-rated puffiness on a 0-10 scale. Used for trends and patterns so every morning is on the same scale. */
+export function selfScore(c: FaceCheck): number {
+  return Math.round(((c.face + c.underEye) / 8) * 100) / 10;
+}
+
 export type FacePattern = { key: string; label: string; withAvg: number; withoutAvg: number; nWith: number; nWithout: number };
 
 /**
@@ -27,7 +32,7 @@ export function facePatterns(checks: FaceCheck[]): FacePattern[] {
     for (const c of checks) {
       const h = t.has(c);
       if (h === null) continue;
-      (h ? w : wo).push(puffScore(c));
+      (h ? w : wo).push(selfScore(c)); // never mix in AI estimates: photos exist only on some mornings
     }
     if (w.length >= 3 && wo.length >= 3) out.push({ key: t.key, label: t.label, withAvg: avg(w), withoutAvg: avg(wo), nWith: w.length, nWithout: wo.length });
   }

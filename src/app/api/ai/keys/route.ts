@@ -32,6 +32,7 @@ export async function GET(req: Request) {
 
 const Body = z.object({ provider: z.enum(USER_KEY_PROVIDERS), key: z.string().trim().min(10).max(300) });
 const tries = new Map<string, number[]>();
+let allTries: number[] = [];
 
 export async function POST(req: Request) {
   await connection();
@@ -45,12 +46,17 @@ export async function POST(req: Request) {
   const key = body.key.replace(/^["']|["']$/g, "");
   if (!KEY_FORMAT[body.provider].test(key)) return Response.json({ error: "המפתח לא נראה כמו מפתח של הספק שבחרתם. בדקו שהעתקתם אותו במלואו, בלי רווחים." }, { status: 400 });
 
-  // A check is a real (free) request to the provider: at most 6 per minute per client.
-  const who = (req.headers.get("x-forwarded-for") ?? "local").split(",")[0].trim();
+  // A check is a real (free) request to the provider: at most 6 per minute per client and 60 per minute
+  // per server instance. The client is the platform-set IP (x-real-ip on Vercel), else the last proxy hop,
+  // never the client-controlled first X-Forwarded-For entry.
+  const xff = (req.headers.get("x-forwarded-for") ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+  const who = req.headers.get("x-real-ip") ?? xff[xff.length - 1] ?? "local";
   const now = Date.now();
   const recent = (tries.get(who) ?? []).filter((t) => now - t < 60_000);
-  if (recent.length >= 6) return Response.json({ error: "יותר מדי ניסיונות. נסו שוב בעוד דקה." }, { status: 429 });
+  allTries = allTries.filter((t) => now - t < 60_000);
+  if (recent.length >= 6 || allTries.length >= 60) return Response.json({ error: "יותר מדי ניסיונות. נסו שוב בעוד דקה." }, { status: 429 });
   tries.set(who, [...recent, now]);
+  allTries.push(now);
   if (tries.size > 1000) tries.delete(tries.keys().next().value!);
 
   const one: UserKeys = { [body.provider]: key };

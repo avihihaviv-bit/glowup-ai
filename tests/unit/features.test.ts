@@ -79,3 +79,13 @@ describe("color quiz", () => {
     for (const p of Object.values(PALETTES)) for (const s of [...p.best, ...p.neutrals, ...p.careful]) assert.match(s.hex, /^#[0-9A-F]{6}$/i);
   });
 });
+
+describe("pattern scale", () => {
+  test("patterns use self-ratings even when some mornings have AI estimates", () => {
+    const ai = (n: number) => ({ photoUsable: true, puffiness: n, underEye: 0, cheeks: 0, jaw: 0, lighting: "", note: "", source: "ai" as const });
+    // Salty mornings feel puffy (self 3/4) but have low AI scores; non-salty mornings feel fine.
+    const xs = [1, 2, 3].map((i) => fc(`s${i}`, 3, { salty: true }, ai(1))).concat([1, 2, 3].map((i) => fc(`n${i}`, 1)));
+    const p = facePatterns(xs).find((x) => x.key === "salty")!;
+    assert.ok(p.withAvg > p.withoutAvg, `${p.withAvg} vs ${p.withoutAvg}`);
+  });
+});
