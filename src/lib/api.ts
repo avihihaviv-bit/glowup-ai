@@ -6,7 +6,15 @@ import { useStore, computeStreak, dayScore } from "./store";
 import { dateKey, lastNDays } from "./utils";
 import { planDay } from "./plan";
 
-let statusPromise: Promise<{ aiEnabled: boolean; model: string | null; imageGen?: boolean }> | null = null;
+type AIStatus = { aiEnabled: boolean; model: string | null; imageGen?: boolean; ownKeys?: boolean };
+let statusPromise: Promise<AIStatus> | null = null;
+const STATUS_EVENT = "glowup-ai-status";
+
+/** Re-read AI status everywhere (after the user saves or removes their own key). */
+export function refreshAIStatus() {
+  statusPromise = null;
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(STATUS_EVENT));
+}
 
 export function fetchStatus() {
   if (!statusPromise) {
@@ -18,7 +26,7 @@ export function fetchStatus() {
 }
 
 export function useAIStatus() {
-  const [status, setStatus] = useState<{ aiEnabled: boolean; model: string | null; imageGen?: boolean; loading: boolean }>({
+  const [status, setStatus] = useState<AIStatus & { loading: boolean }>({
     aiEnabled: false,
     model: null,
     imageGen: false,
@@ -26,9 +34,12 @@ export function useAIStatus() {
   });
   useEffect(() => {
     let alive = true;
-    fetchStatus().then((s) => alive && setStatus({ ...s, loading: false }));
+    const load = () => fetchStatus().then((s) => alive && setStatus({ ...s, loading: false }));
+    load();
+    window.addEventListener(STATUS_EVENT, load);
     return () => {
       alive = false;
+      window.removeEventListener(STATUS_EVENT, load);
     };
   }, []);
   return status;

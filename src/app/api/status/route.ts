@@ -1,8 +1,9 @@
 import { connection } from "next/server";
 import { aiEnabled } from "@/lib/ai/server";
-import { getRouter } from "@/lib/ai/router";
+import { aiScope, getRouter } from "@/lib/ai/router";
+import { withUserAI } from "@/lib/ai/userKeys";
 
-export async function GET() {
+async function handleGET(_req: Request) {
   await connection();
   const enabled = aiEnabled();
   let model: string | null = null;
@@ -15,6 +16,8 @@ export async function GET() {
   return Response.json(
     {
       aiEnabled: enabled,
+      // True when this device sent its own key(s): AI runs on the user's key, not the server's.
+      ownKeys: Boolean(aiScope.getStore()),
       model,
       imageGen: Boolean(process.env.OPENAI_API_KEY),
       // Diagnostics: only WHICH providers have a key (never the key), the provider order and the deployed commit.
@@ -30,3 +33,5 @@ export async function GET() {
     { headers: { "Cache-Control": "no-store" } },
   );
 }
+
+export const GET = withUserAI(handleGET);

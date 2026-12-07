@@ -10,6 +10,7 @@ import type { Gender, Goal } from "@/lib/types";
 import { Badge, Button, Card, Chip, Field, Input, Modal, PageHeader, SectionTitle } from "@/components/ui";
 import { Avatar } from "@/components/StoredImage";
 import { ServerCheck } from "@/components/ServerCheck";
+import { OwnKeys } from "@/components/OwnKeys";
 import { UpdateCard } from "@/components/UpdateCard";
 import { ImageUploader } from "@/components/ImageUploader";
 
@@ -167,19 +168,21 @@ export default function SettingsPage() {
             </SectionTitle>
             {ai.aiEnabled ? (
               <p className="text-sm text-muted">
-                ה-AI מחובר בשרת (מודל: <code dir="ltr">{ai.model}</code>). המפתח שמור בשרת בלבד ואינו נחשף לדפדפן.
+                {ai.ownKeys ? "ה-AI פועל על המפתח שלך" : "ה-AI מחובר בשרת"} (מודל: <code dir="ltr">{ai.model}</code>). המפתח לא נחשף לקוד הדף.
               </p>
-            ) : null}
-            {ai.aiEnabled ? (
-              <ServerCheck />
             ) : (
-              <div className="space-y-2 text-sm text-muted">
-                <p>האפליקציה פועלת במצב דמו: כל התכונות עובדות, אבל התוצאות מבוססות על מאגר ידע וכללים — לא על AI, ולא על ניתוח התמונה. כל תוצאה מסומנת בבירור.</p>
-                <p>להפעלת AI: ב-Vercel ← הפרויקט ← Settings ← Environments ← Production ← Environment Variables, מוסיפים מפתח לאחד הספקים, ואז Redeploy:</p>
-                <pre dir="ltr" className="overflow-x-auto rounded-lg bg-surface-2 p-3 text-xs text-fg">GEMINI_API_KEY=...{"\n"}GROQ_API_KEY=...{"\n"}AI_PROVIDERS=gemini,groq</pre>
-                <ServerCheck />
-              </div>
+              <p className="text-sm text-muted">האפליקציה פועלת במצב דמו: כל התכונות עובדות, אבל התוצאות מבוססות על מאגר ידע וכללים, לא על AI ולא על ניתוח התמונה. כל תוצאה מסומנת בבירור.</p>
             )}
+            <div className="mt-3 space-y-3">
+              <OwnKeys />
+              {ai.aiEnabled && <ServerCheck />}
+              <details className="text-sm text-muted">
+                <summary className="cursor-pointer text-xs font-semibold">לבעלי האתר: מפתח קבוע בשרת (Vercel)</summary>
+                <p className="mt-2">ב-Vercel ← הפרויקט ← Settings ← Environment Variables, מוסיפים מפתח לאחד הספקים ועושים Redeploy. משתמשים שהזינו מפתח משלהם ימשיכו להשתמש במפתח שלהם.</p>
+                <pre dir="ltr" className="mt-2 overflow-x-auto rounded-lg bg-surface-2 p-3 text-xs text-fg">GEMINI_API_KEY=...{"\n"}GROQ_API_KEY=...{"\n"}AI_PROVIDERS=gemini,groq{"\n"}BYOK_SECRET=random-long-string</pre>
+                {!ai.aiEnabled && <div className="mt-2"><ServerCheck /></div>}
+              </details>
+            </div>
           </Card>
 
           <UpdateCard />

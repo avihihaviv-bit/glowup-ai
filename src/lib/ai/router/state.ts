@@ -5,6 +5,7 @@
  */
 import { createHash } from "node:crypto";
 import type { ErrorKind } from "./errors";
+import { aiScope } from "./context";
 import type { JsonMode, ProviderId, QuotaHint } from "./types";
 
 export interface KeyState {
@@ -67,15 +68,33 @@ interface Store {
   totalRequests: number;
 }
 
-const G = globalThis as unknown as { __glowupAiRouter?: Store };
+const G = globalThis as unknown as { __glowupAiRouter?: Store; __glowupAiScopes?: Map<string, Store> };
+const fresh = (): Store => ({ providers: new Map(), logs: [], startedAt: Date.now(), totalRequests: 0 });
+const MAX_SCOPES = 200;
+
+/** State for the current scope: the server's own, or (inside aiScope) one user's bring-your-own-key scope. */
 export function store(): Store {
-  if (!G.__glowupAiRouter) G.__glowupAiRouter = { providers: new Map(), logs: [], startedAt: Date.now(), totalRequests: 0 };
+  const scope = aiScope.getStore()?.scope;
+  if (scope) {
+    const m = (G.__glowupAiScopes ??= new Map());
+    let s = m.get(scope);
+    if (s) {
+      m.delete(scope); // keep most recently used last
+    } else {
+      s = fresh();
+      if (m.size >= MAX_SCOPES) m.delete(m.keys().next().value!);
+    }
+    m.set(scope, s);
+    return s;
+  }
+  if (!G.__glowupAiRouter) G.__glowupAiRouter = fresh();
   return G.__glowupAiRouter;
 }
 
 /** Test helper: wipe all state. */
 export function resetStore() {
   G.__glowupAiRouter = undefined;
+  G.__glowupAiScopes = undefined;
 }
 
 const today = () => new Date().toISOString().slice(0, 10);

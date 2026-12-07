@@ -2,6 +2,7 @@ import { z } from "zod";
 import { aiEnabled, generateDailyTasks } from "@/lib/ai/server";
 import { errorResponse, noAI } from "@/lib/ai/http";
 import { ProfileContext } from "@/lib/schemas";
+import { withUserAI } from "@/lib/ai/userKeys";
 
 export const maxDuration = 120;
 
@@ -11,7 +12,7 @@ const Body = z.object({
   request: z.string().max(1000).default(""),
 });
 
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   if (!aiEnabled()) return noAI();
   try {
     const { profile, context, request } = Body.parse(await req.json());
@@ -20,3 +21,5 @@ export async function POST(req: Request) {
     return errorResponse(err);
   }
 }
+
+export const POST = withUserAI(handlePOST);

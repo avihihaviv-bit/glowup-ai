@@ -6,7 +6,7 @@ type H = { id: string; status: string; lastError: { kind: string; status: number
 type S = { aiEnabled: boolean; keysSeen?: string[]; health?: H[]; order?: string[]; deployment?: string | null; environment?: string | null } | "noserver" | null;
 const LABEL: Record<string, string> = { anthropic: "Anthropic", gemini: "Gemini", groq: "Groq", openrouter: "OpenRouter" };
 const KIND: Record<string, string> = {
-  auth: "המפתח לא תקין: צור מפתח חדש, הדבק אותו ב-Vercel בלי רווחים, ועשה Redeploy",
+  auth: "המפתח לא תקין: צרו מפתח חדש והדביקו אותו בהגדרות (מפתח AI משלך), או ב-Vercel ואז Redeploy",
   rate_limit: "עומס או מגבלת קצב, ייפתח שוב בעוד דקה",
   quota: "המכסה החינמית להיום נגמרה",
   model_unavailable: "המודל לא זמין בחשבון",

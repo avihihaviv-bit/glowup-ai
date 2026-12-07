@@ -1,8 +1,9 @@
 import { timingSafeEqual } from "node:crypto";
 import { connection } from "next/server";
 import { z } from "zod";
-import { getRouter, RouterError } from "@/lib/ai/router";
+import { aiScope, getRouter, RouterError } from "@/lib/ai/router";
 import type { ErrorKind } from "@/lib/ai/router/errors";
+import { withUserAI } from "@/lib/ai/userKeys";
 
 export const maxDuration = 120;
 
@@ -22,6 +23,7 @@ function authorized(req: Request) {
 // 1×1 PNG: enough to tell whether the model accepts images at all.
 const PIXEL = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 
+const OWN_AUTH_HINT = "המפתח נדחה. צרו מפתח חדש אצל הספק והדביקו אותו שוב בהגדרות (בלי רווחים).";
 const HINT: Partial<Record<ErrorKind, string>> = {
   auth: "המפתח נדחה. צרו מפתח חדש אצל הספק, הדביקו אותו ב-Vercel (בלי רווחים או מרכאות), ועשו Redeploy.",
   quota: "המכסה (בדרך כלל היומית) נגמרה. היא מתאפסת למחרת, או שאפשר להוסיף ספק נוסף.",
@@ -37,13 +39,17 @@ const HINT: Partial<Record<ErrorKind, string>> = {
   capability: "אין לספק הזה מודל שמתאים לבקשה.",
 };
 
-let last = 0;
+const lastRun = new Map<string, number>();
 
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   await connection();
-  if (!authorized(req)) return Response.json({ error: "נדרש קוד מנהל (AI_ADMIN_TOKEN)." }, { status: 401 });
-  if (Date.now() - last < 30_000) return Response.json({ error: "אפשר להריץ בדיקה מלאה פעם ב-30 שניות." }, { status: 429 });
-  last = Date.now();
+  // Users may always test their own keys; testing the server's keys needs the admin token when one is set.
+  const own = aiScope.getStore()?.scope;
+  if (!own && !authorized(req)) return Response.json({ error: "נדרש קוד מנהל (AI_ADMIN_TOKEN)." }, { status: 401 });
+  const scope = own ?? "server";
+  if (Date.now() - (lastRun.get(scope) ?? 0) < 30_000) return Response.json({ error: "אפשר להריץ בדיקה מלאה פעם ב-30 שניות." }, { status: 429 });
+  lastRun.set(scope, Date.now());
+  if (lastRun.size > 500) lastRun.delete(lastRun.keys().next().value!);
 
   const router = getRouter();
   const configured = router.configured();
@@ -70,7 +76,7 @@ export async function POST(req: Request) {
         const snap = router.snapshot().providers.find((x) => x.id === p.id);
         const fromProvider = e.attempts > 0 && snap?.lastError;
         const kind = (fromProvider ? snap.lastError!.kind : e.kind) as ErrorKind;
-        return { ok: false, ms: Date.now() - start, kind, hint: HINT[kind] ?? e.message, detail: fromProvider ? snap.lastError!.message : e.message };
+        return { ok: false, ms: Date.now() - start, kind, hint: (own && kind === "auth" ? OWN_AUTH_HINT : HINT[kind]) ?? e.message, detail: fromProvider ? snap.lastError!.message : e.message };
       }
     };
     const text = keys.some((k) => k.ok) ? await test(false) : null;
@@ -78,7 +84,7 @@ export async function POST(req: Request) {
     results.push({
       id: p.id,
       label: p.label,
-      keys: keys.map((k) => ({ ...k, hint: k.ok ? null : HINT[k.kind!] ?? null })),
+      keys: keys.map((k) => ({ ...k, hint: k.ok ? null : (own && k.kind === "auth" ? OWN_AUTH_HINT : HINT[k.kind!]) ?? null })),
       planned,
       text,
       vision,
@@ -100,3 +106,5 @@ export async function POST(req: Request) {
     { headers: { "Cache-Control": "no-store" } },
   );
 }
+
+export const POST = withUserAI(handlePOST);

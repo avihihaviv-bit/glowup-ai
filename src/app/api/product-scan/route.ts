@@ -3,6 +3,7 @@ import { aiEnabled, readProductLabel } from "@/lib/ai/server";
 import { errorResponse, noAI } from "@/lib/ai/http";
 import { ProfileContext } from "@/lib/schemas";
 import { obfByBarcode } from "@/lib/obf";
+import { withUserAI } from "@/lib/ai/userKeys";
 
 export const maxDuration = 120;
 
@@ -11,7 +12,7 @@ const Body = z.object({
   profile: ProfileContext.optional(),
 });
 
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   if (!aiEnabled()) return noAI();
   try {
     const { image, profile } = Body.parse(await req.json());
@@ -27,3 +28,5 @@ export async function POST(req: Request) {
     return errorResponse(err);
   }
 }
+
+export const POST = withUserAI(handlePOST);

@@ -1,10 +1,11 @@
 import { aiEnabled, analyzeConcern } from "@/lib/ai/server";
 import { errorResponse, noAI } from "@/lib/ai/http";
 import { ConcernAnalyzeRequest } from "@/lib/schemas";
+import { withUserAI } from "@/lib/ai/userKeys";
 
 export const maxDuration = 120;
 
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   if (!aiEnabled()) return noAI();
   try {
     const body = ConcernAnalyzeRequest.parse(await req.json());
@@ -13,3 +14,5 @@ export async function POST(req: Request) {
     return errorResponse(err);
   }
 }
+
+export const POST = withUserAI(handlePOST);

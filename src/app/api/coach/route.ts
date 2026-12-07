@@ -3,6 +3,7 @@ import { aiEnabled, coachSystemPrompt } from "@/lib/ai/server";
 import { getRouter } from "@/lib/ai/router";
 import { errorMessage, errorResponse, noAI } from "@/lib/ai/http";
 import { ProfileContext } from "@/lib/schemas";
+import { withUserAI } from "@/lib/ai/userKeys";
 
 export const maxDuration = 120;
 
@@ -16,7 +17,7 @@ const Body = z.object({
     .max(40),
 });
 
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   if (!aiEnabled()) return noAI();
   let body: z.infer<typeof Body>;
   try {
@@ -62,3 +63,5 @@ export async function POST(req: Request) {
     return errorResponse(err);
   }
 }
+
+export const POST = withUserAI(handlePOST);
