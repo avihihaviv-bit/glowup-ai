@@ -80,6 +80,21 @@ export const SOURCES = {
   nhsEatwell: { org: "NHS", title: "The Eatwell Guide", url: "https://www.nhs.uk/live-well/eat-well/food-guidelines-and-food-labels/the-eatwell-guide/" },
   nhsVegetarian: { org: "NHS", title: "The vegetarian diet", url: "https://www.nhs.uk/live-well/eat-well/how-to-eat-a-balanced-diet/the-vegetarian-diet/" },
   nhsVegan: { org: "NHS", title: "The vegan diet", url: "https://www.nhs.uk/live-well/eat-well/how-to-eat-a-balanced-diet/the-vegan-diet/" },
+  rosemaryTrial: { org: "Skinmed (PubMed)", title: "Rosemary oil vs minoxidil 2% for androgenetic alopecia: a randomized comparative trial", url: "https://pubmed.ncbi.nlm.nih.gov/25842469/" },
+  mouthTapeReview: { org: "PLOS One (PMC)", title: "Mouth taping and sleep: a systematic review", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC12094774/" },
+  ccSlugging: { org: "Cleveland Clinic", title: "Slugging: what it is and how to do it", url: "https://health.clevelandclinic.org/slugging/" },
+  tgaMelanotan: { org: "TGA (Australia)", title: "Melanotan: illegal tanning products", url: "https://www.tga.gov.au/node/572980" },
+  aadMicroneedling: { org: "AAD", title: "Microneedling can fade scars", url: "https://www.aad.org/public/cosmetic/scars-stretch-marks/microneedling-fade-scars" },
+  fdaMicroneedling: { org: "FDA", title: "Microneedling devices: benefits, risks and safety", url: "https://www.fda.gov/consumers/consumer-updates/microneedling-devices-getting-point-benefits-risks-and-safety" },
+  collagenMeta: { org: "Int J Dermatol (PMC)", title: "Oral collagen supplements and skin aging: meta-analysis of RCTs", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC10180699/" },
+  scalpMassage: { org: "Eplasty (PMC)", title: "Standardized scalp massage results in increased hair thickness", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC4740347/" },
+  ccTallow: { org: "Cleveland Clinic", title: "Should you use beef tallow on your skin?", url: "https://health.clevelandclinic.org/beef-tallow-for-skin" },
+  ccRiceWater: { org: "Cleveland Clinic", title: "The benefits of using rice water on your hair", url: "https://health.clevelandclinic.org/the-benefits-of-using-rice-water-on-your-hair" },
+  ccCherries: { org: "Cleveland Clinic", title: "Do cherries help you sleep?", url: "https://health.clevelandclinic.org/do-cherries-help-you-sleep" },
+  cherryInsomnia: { org: "J Med Food (PubMed)", title: "Tart cherry juice and sleep in older adults with insomnia: a pilot study", url: "https://pubmed.ncbi.nlm.nih.gov/20438325/" },
+  odsMagnesium: { org: "NIH ODS", title: "Magnesium fact sheet for consumers", url: "https://ods.od.nih.gov/factsheets/Magnesium-Consumer/" },
+  osuSkinCycling: { org: "Ohio State Wexner Medical Center", title: "Skin cycling", url: "https://health.osu.edu/health/skin-and-body/skin-cycling" },
+  ccPimple: { org: "Cleveland Clinic", title: "A dermatologist's advice on how to get rid of a pimple", url: "https://health.clevelandclinic.org/a-dermatologists-advice-on-how-to-get-rid-of-a-pimple/" },
 } satisfies Record<string, Source>;
 
 export type SourceKey = keyof typeof SOURCES;
