@@ -373,9 +373,13 @@ export const useStore = create<State & Actions>()(
           return { completions: { ...s.completions, [date]: [...cur] } };
         }),
       addCustomTasks: (tasks, date = dateKey()) =>
-        set((s) => ({
-          customTasks: { ...s.customTasks, [date]: [...(s.customTasks[date] ?? []), ...tasks] },
-        })),
+        set((s) => {
+          // Same title on the same day = the same task (re-tapping "add" after a reload must not duplicate it).
+          const cur = s.customTasks[date] ?? [];
+          const seen = new Set(cur.map((t) => t.title));
+          const fresh = tasks.filter((t) => !seen.has(t.title) && seen.add(t.title));
+          return fresh.length ? { customTasks: { ...s.customTasks, [date]: [...cur, ...fresh] } } : s;
+        }),
       removeCustomTask: (taskId, date) =>
         set((s) => ({
           customTasks: { ...s.customTasks, [date]: (s.customTasks[date] ?? []).filter((t) => t.id !== taskId) },

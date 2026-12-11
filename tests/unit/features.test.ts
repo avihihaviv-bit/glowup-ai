@@ -89,3 +89,18 @@ describe("pattern scale", () => {
     assert.ok(p.withAvg > p.withoutAvg, `${p.withAvg} vs ${p.withoutAvg}`);
   });
 });
+
+import { TRENDS, VIDEOS } from "../../src/data/trends";
+describe("trend data", () => {
+  test("ids are unique and every video reference exists and is used", () => {
+    const vids = new Set(VIDEOS.map((v) => v.id));
+    assert.equal(vids.size, VIDEOS.length);
+    assert.equal(new Set(TRENDS.map((t) => t.id)).size, TRENDS.length);
+    for (const t of TRENDS) for (const v of t.videos) assert.ok(vids.has(v), `${t.id} -> ${v}`);
+    const used = new Set(TRENDS.flatMap((t) => t.videos));
+    for (const v of VIDEOS) assert.ok(used.has(v.id), `unused video ${v.id}`);
+  });
+  test("harmful items never offer an 'add to routine' task", () => {
+    for (const t of TRENDS) if (t.verdict === "harmful" || t.verdict === "careful") assert.equal(t.task, undefined, t.id);
+  });
+});

@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
-import { Flame, SquarePlay, Music2, Plus, Check, AlertTriangle, ExternalLink, ShoppingBag, Info, HeartHandshake, Sparkles } from "lucide-react";
+import { Flame, SquarePlay, Music2, Plus, Check, AlertTriangle, ExternalLink, ShoppingBag, Info, HeartHandshake, Sparkles, Search, X } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { BASIS_LABEL, KIND_LABEL, SCENE_LABEL, TRENDS, VERDICT, VIDEOS, type Platform, type Scene, type TrendItem, type TrendKind, type Verdict } from "@/data/trends";
 import { cn, dateKey, uid } from "@/lib/utils";
@@ -16,18 +16,27 @@ export default function TrendsPage() {
   const [verdict, setVerdict] = useState<Verdict | "all">("all");
   const [kind, setKind] = useState<TrendKind | "all">("all");
   const [scene, setScene] = useState<Scene | "all">("all");
-  const [added, setAdded] = useState<Record<string, boolean>>({});
+  const [query, setQuery] = useState("");
+  // "Added" comes from the saved plan, so it survives a reload instead of offering the same habit again.
+  const plan = useStore((s) => s.plan);
+  const todayCustom = useStore((s) => s.customTasks[dateKey()]);
+  const added = useMemo(() => {
+    const titles = new Set([...(plan?.tasks ?? []).map((t) => t.title), ...(todayCustom ?? []).map((t) => t.title)]);
+    return Object.fromEntries(TRENDS.filter((t) => t.task && titles.has(t.task.title)).map((t) => [t.id, true])) as Record<string, boolean>;
+  }, [plan, todayCustom]);
 
+  const q = query.trim().toLowerCase();
   const list = useMemo(
     () =>
       TRENDS.filter(
         (t) =>
+          (!q || [t.title, t.claim, t.why, ...t.how, ...t.videos.map((v) => VIDEO_BY_ID[v]?.creator ?? "")].join(" ").toLowerCase().includes(q)) &&
           (platform === "all" || t.videos.some((v) => VIDEO_BY_ID[v]?.platform === platform)) &&
           (verdict === "all" || t.verdict === verdict) &&
           (kind === "all" || t.kind === kind) &&
           (scene === "all" || t.scene === scene),
       ),
-    [platform, verdict, kind, scene],
+    [q, platform, verdict, kind, scene],
   );
 
   function addToRoutine(t: TrendItem) {
@@ -36,7 +45,6 @@ export default function TrendsPage() {
     const task = { id: uid("tr"), title: t.task.title, category: t.task.category, minutes: t.task.minutes, how: t.task.how, why: t.why, frequency: t.task.frequency, startWeek: 1, custom: true };
     if (s.plan && planDay(s.plan)) s.setPlan(addTaskToPlan(s.plan, task, dateKey()));
     else s.addCustomTasks([task]);
-    setAdded((a) => ({ ...a, [t.id]: true }));
   }
 
   const starter = TRENDS.filter((t) => t.scene === "softmax" && t.task);
@@ -79,6 +87,22 @@ export default function TrendsPage() {
       </Card>
 
       <div className="space-y-2">
+        <label className="relative block">
+          <span className="sr-only">חיפוש בטרנדים</span>
+          <Search className="pointer-events-none absolute inset-y-0 start-3 my-auto size-4 text-dim" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="חיפוש: רוזמרין, שינה, מסטיק, @יוצר..."
+            className="h-11 w-full rounded-2xl border border-line bg-white ps-9 pe-10 text-sm outline-none focus:border-accent"
+          />
+          {query && (
+            <button type="button" aria-label="ניקוי חיפוש" onClick={() => setQuery("")} className="absolute inset-y-0 end-1 my-auto grid size-9 place-items-center rounded-xl text-dim hover:text-fg">
+              <X className="size-4" />
+            </button>
+          )}
+        </label>
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&>*]:shrink-0">
           <Chip active={scene === "all"} onClick={() => setScene("all")}>כל הסגנונות</Chip>
           {(Object.keys(SCENE_LABEL) as Scene[]).map((k) => (
@@ -86,7 +110,7 @@ export default function TrendsPage() {
           ))}
         </div>
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&>*]:shrink-0">
-          <Chip active={platform === "all"} onClick={() => setPlatform("all")}>הכל</Chip>
+          <Chip active={platform === "all"} onClick={() => setPlatform("all")}>כל הפלטפורמות</Chip>
           <Chip active={platform === "youtube"} onClick={() => setPlatform("youtube")}>YouTube</Chip>
           <Chip active={platform === "tiktok"} onClick={() => setPlatform("tiktok")}>TikTok</Chip>
         </div>
@@ -97,12 +121,21 @@ export default function TrendsPage() {
           ))}
         </div>
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&>*]:shrink-0">
-          <Chip active={kind === "all"} onClick={() => setKind("all")}>הכל</Chip>
+          <Chip active={kind === "all"} onClick={() => setKind("all")}>כל הסוגים</Chip>
           {(Object.keys(KIND_LABEL) as TrendKind[]).map((k) => (
             <Chip key={k} active={kind === k} onClick={() => setKind(k)}>{KIND_LABEL[k]}</Chip>
           ))}
         </div>
       </div>
+
+      <p className="text-xs text-muted" aria-live="polite">
+        {list.length === TRENDS.length ? `${TRENDS.length} שיטות נבדקו` : `${list.length} מתוך ${TRENDS.length} שיטות`}
+        {list.length !== TRENDS.length && (
+          <button type="button" className="ms-2 text-accent underline-offset-2 hover:underline" onClick={() => { setQuery(""); setPlatform("all"); setVerdict("all"); setKind("all"); setScene("all"); }}>
+            איפוס סינון
+          </button>
+        )}
+      </p>
 
       <div className="grid gap-4 md:grid-cols-2">
         {list.map((t) => (
@@ -172,7 +205,11 @@ export default function TrendsPage() {
       {!list.length && <p className="text-center text-sm text-muted">אין פריטים שמתאימים לסינון.</p>}
 
       <Card>
-        <SectionTitle>הסרטונים שנבדקו</SectionTitle>
+        <details>
+        <summary className="flex min-h-9 cursor-pointer list-none items-center justify-between [&::-webkit-details-marker]:hidden">
+          <h2 className="text-base font-semibold">הסרטונים שנבדקו ({VIDEOS.length})</h2>
+          <span className="text-xs text-accent">הצגה</span>
+        </summary>
         <ul className="divide-y divide-line">
           {VIDEOS.map((v) => (
             <li key={v.id} className="flex items-start gap-3 py-3">
@@ -191,6 +228,7 @@ export default function TrendsPage() {
             </li>
           ))}
         </ul>
+        </details>
       </Card>
     </div>
   );

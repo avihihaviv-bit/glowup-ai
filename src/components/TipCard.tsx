@@ -26,7 +26,7 @@ export function TipCard({ tip }: { tip: Tip }) {
   const toggleHidden = useStore((s) => s.toggleTipHidden);
   const toggleDone = useStore((s) => s.toggleTipDone);
   const addTasks = useStore((s) => s.addCustomTasks);
-  const [added, setAdded] = useState(false);
+  const added = useStore((s) => (s.customTasks[today] ?? []).some((t) => t.title === tip.title));
   const [shared, setShared] = useState(false);
   const src = tip.source ? SOURCES[tip.source] : null;
 
@@ -84,10 +84,9 @@ export function TipCard({ tip }: { tip: Tip }) {
         <button
           onClick={() => {
             addTasks([{ id: uid("c"), title: tip.title, how: tip.description, why: EVIDENCE_LABEL[tip.evidence], minutes: tip.minutes, category: TO_TASK_CAT[tip.category] ?? "style", frequency: "once", startWeek: 1, custom: true }], today);
-            setAdded(true);
           }}
           disabled={added}
-          aria-label="הוסף למשימות היום"
+          aria-label={added ? "נוסף למשימות היום" : "הוסף למשימות היום"}
           className={cn(act, added && "text-green")}
         >
           <ListPlus className="size-4" />
