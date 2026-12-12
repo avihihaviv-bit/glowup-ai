@@ -104,3 +104,12 @@ describe("trend data", () => {
     for (const t of TRENDS) if (t.verdict === "harmful" || t.verdict === "careful") assert.equal(t.task, undefined, t.id);
   });
 });
+
+import { TIPS, TIP_CATEGORY } from "../../src/data/tips";
+describe("tip library", () => {
+  test("tip ids are unique and every category has a label", () => {
+    const ids = TIPS.map((t) => t.id);
+    assert.deepEqual(ids.filter((x, i) => ids.indexOf(x) !== i), []);
+    for (const t of TIPS) assert.ok(TIP_CATEGORY[t.category], `no label for ${t.category}`);
+  });
+});

@@ -95,6 +95,12 @@ export const SOURCES = {
   odsMagnesium: { org: "NIH ODS", title: "Magnesium fact sheet for consumers", url: "https://ods.od.nih.gov/factsheets/Magnesium-Consumer/" },
   osuSkinCycling: { org: "Ohio State Wexner Medical Center", title: "Skin cycling", url: "https://health.osu.edu/health/skin-and-body/skin-cycling" },
   ccPimple: { org: "Cleveland Clinic", title: "A dermatologist's advice on how to get rid of a pimple", url: "https://health.clevelandclinic.org/a-dermatologists-advice-on-how-to-get-rid-of-a-pimple/" },
+  tBoosterStudy: { org: "World J Mens Health (PMC)", title: "Testosterone boosting supplements: composition and claims are not supported by the academic literature", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC6920068/" },
+  aapStrength: { org: "AAP (HealthyChildren.org)", title: "Strength training for children and teens", url: "https://www.healthychildren.org/English/healthy-living/sports/Pages/Strength-Training.aspx" },
+  aapResistanceMyths: { org: "American Academy of Pediatrics", title: "Resistance training in youth: myth vs. fact", url: "https://www.aap.org/en/patient-care/physical-activity/resistance-training-in-youth-myth-vs.-fact" },
+  nhsSteroids: { org: "NHS", title: "Anabolic steroid misuse", url: "https://www.nhs.uk/conditions/anabolic-steroid-misuse/" },
+  odsVitaminD: { org: "NIH ODS", title: "Vitamin D fact sheet for consumers", url: "https://ods.od.nih.gov/factsheets/VitaminD-Consumer/" },
+  odsZinc: { org: "NIH ODS", title: "Zinc fact sheet for consumers", url: "https://ods.od.nih.gov/factsheets/Zinc-Consumer/" },
 } satisfies Record<string, Source>;
 
 export type SourceKey = keyof typeof SOURCES;

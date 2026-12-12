@@ -12,7 +12,7 @@ import { Badge } from "./ui";
 
 const TO_TASK_CAT: Record<string, Category> = {
   face: "skin", skin: "skin", puffiness: "skin", hairCare: "hair", hairStyling: "hair", oral: "mindset", body: "mindset",
-  fragrance: "style", sleep: "sleep", nutrition: "nutrition", posture: "posture", style: "style", grooming: "style",
+  fragrance: "style", sleep: "sleep", morning: "mindset", glowBasics: "skin", muscle: "fitness", vshape: "fitness", athletic: "fitness", hormones: "nutrition", debloat: "nutrition", nutrition: "nutrition", posture: "posture", style: "style", grooming: "style",
 };
 
 export function TipCard({ tip }: { tip: Tip }) {
