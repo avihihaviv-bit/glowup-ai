@@ -97,6 +97,7 @@ const html = `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f5f9ff">
 <title>GLOWUP AI</title>
+<meta name="claude:search" content="A Hebrew glow-up coach app preview: a 30-day plan, daily tasks, a coach chat, a tip library and checks of viral TikTok glow-up trends with verdicts and sources. Runs in demo mode with sample answers from its own checked tips. Similar to a habit tracker and self-care planner.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="${fonts}">
