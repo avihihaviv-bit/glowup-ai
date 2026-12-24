@@ -8,7 +8,7 @@ import type { Concern, ConcernStatus } from "@/lib/types";
 import type { ConcernAnalysisAI } from "@/lib/schemas";
 import { saveImage } from "@/lib/images";
 import { analyzeConcernById, newConcern } from "@/lib/concernActions";
-import { cn, dateKey, heDate, uid, now } from "@/lib/utils";
+import { cn, dateKey, heDate, queryParam, uid, now } from "@/lib/utils";
 import { Badge, Button, Card, EmptyState, ErrorBox, Modal, PageHeader, SectionTitle, Select, Spinner, Textarea } from "@/components/ui";
 import { ConcernForm, type ConcernDraft } from "@/components/ConcernForm";
 import { StoredImage } from "@/components/StoredImage";
@@ -29,7 +29,7 @@ export default function ConcernsPage() {
 
   // deep link from the priorities card: /concerns?open=<id>
   useEffect(() => {
-    const id = new URLSearchParams(window.location.search).get("open");
+    const id = queryParam("open");
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (id) setOpenId(id);
   }, []);

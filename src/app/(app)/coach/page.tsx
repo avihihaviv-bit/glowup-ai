@@ -8,7 +8,7 @@ import { demoCoachReply } from "@/lib/demo";
 import { TASK_LIBRARY } from "@/lib/plan";
 import type { DailyTasksAI } from "@/lib/schemas";
 import type { PlanTask } from "@/lib/types";
-import { cn, dateKey, now, uid } from "@/lib/utils";
+import { cn, dateKey, now, queryParam, uid } from "@/lib/utils";
 import { Badge, Button, Card, Modal, PageHeader, Textarea } from "@/components/ui";
 import { Markdown } from "@/components/tasks";
 
@@ -41,7 +41,7 @@ export default function CoachPage() {
   }, [messages]);
   useEffect(() => () => abortRef.current?.abort(), []);
   useEffect(() => {
-    const q = new URLSearchParams(window.location.search).get("q");
+    const q = queryParam("q");
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (q) setInput(q.slice(0, 2000));
   }, []);

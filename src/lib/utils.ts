@@ -64,3 +64,12 @@ export const CATEGORY_META: Record<string, { label: string; color: string; emoji
   mindset: { label: "ביטחון ותודעה", color: "#4f6fa8", emoji: "" },
 };
 export const now = () => Date.now();
+
+/** A query parameter of the current page. Also reads one after the hash ("#/coach?q=..."), as the static preview routes that way. */
+export function queryParam(name: string): string | null {
+  if (typeof window === "undefined") return null;
+  const direct = new URLSearchParams(window.location.search).get(name);
+  if (direct !== null) return direct;
+  const i = window.location.hash.indexOf("?");
+  return i >= 0 ? new URLSearchParams(window.location.hash.slice(i + 1)).get(name) : null;
+}

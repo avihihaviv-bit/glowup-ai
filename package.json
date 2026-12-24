@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test:ai": "node --conditions=react-server --import tsx --test tests/ai/router.test.ts tests/ai/byok.test.ts tests/ai/coach.test.ts",
-    "test:unit": "node --import tsx --test tests/unit/features.test.ts"
+    "test:unit": "node --import tsx --test tests/unit/features.test.ts",
+    "build:artifact": "node artifact/build.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.12.0",
