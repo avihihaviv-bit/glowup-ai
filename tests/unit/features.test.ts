@@ -113,3 +113,35 @@ describe("tip library", () => {
     for (const t of TIPS) assert.ok(TIP_CATEGORY[t.category], `no label for ${t.category}`);
   });
 });
+
+import { kbAnswer, kbContext, searchKB, tokens } from "../../src/lib/kb";
+describe("coach knowledge search", () => {
+  const top = (q: string) => {
+    const h = searchKB(q, 5)[0];
+    return h ? (h.kind === "trend" ? h.trend.id : h.tip.id) : null;
+  };
+  test("finds the checked trend for 'does X work' questions", () => {
+    assert.equal(top("האם שמן רוזמרין עובד?"), "rosemary-oil");
+    assert.equal(top("bone smashing עובד?"), "bone-smashing");
+    assert.equal(top("ספריי שיזוף לאף"), "nasal-tanning");
+    assert.equal(top("mewing"), "mewing");
+  });
+  test("Hebrew prefixes and English synonyms connect", () => {
+    assert.ok(tokens("בשינה").includes("שינה"));
+    const ids = searchKB("איך להעלות טסטוסטרון?", 6).map((h) => h.id);
+    assert.ok(ids.includes("TS12"), ids.join(","));
+  });
+  test("short words do not match inside other words", () => {
+    const ids = searchKB("תרגילים לגב רחב", 6).map((h) => h.id);
+    assert.ok(ids.includes("VS03"), ids.join(","));
+  });
+  test("nothing relevant gives no answer", () => {
+    assert.deepEqual(searchKB("capital of France xyzzy", 5), []);
+    assert.equal(kbAnswer([]), null);
+  });
+  test("prompt context carries the verdict and source org, answers carry links", () => {
+    const hits = searchKB("ספריי שיזוף לאף", 3);
+    assert.match(kbContext(hits), /מסוכן, לא לעשות/);
+    assert.match(kbAnswer(hits) ?? "", /\]\(https:\/\//);
+  });
+});

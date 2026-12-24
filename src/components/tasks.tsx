@@ -122,9 +122,29 @@ export function Markdown({ text }: { text: string }) {
   return <div className="prose-coach text-sm leading-relaxed">{blocks}</div>;
 }
 
+const LINK = /\[([^\]\n]{1,200})\]\((https:\/\/[^\s)]{1,500})\)/g;
+
+/** Links first (so a "_" inside a URL is not read as italics), then bold and italics. Only https links. */
 function inline(s: string): React.ReactNode[] {
+  const out: React.ReactNode[] = [];
+  let last = 0;
+  for (const m of s.matchAll(LINK)) {
+    if (m.index > last) out.push(...emph(s.slice(last, m.index), out.length));
+    out.push(
+      <a key={`l${out.length}`} href={m[2]} target="_blank" rel="noopener noreferrer" className="text-accent underline underline-offset-2" dir="ltr">
+        {m[1]}
+      </a>,
+    );
+    last = m.index + m[0].length;
+  }
+  if (last < s.length) out.push(...emph(s.slice(last), out.length));
+  return out;
+}
+
+function emph(s: string, base: number): React.ReactNode[] {
   const parts = s.split(/(\*\*[^*]+\*\*|_[^_]+_|\*[^*]+\*)/g);
-  return parts.map((p, i) => {
+  return parts.map((p, j) => {
+    const i = `${base}-${j}`;
     if (p.startsWith("**") && p.endsWith("**")) return <strong key={i}>{p.slice(2, -2)}</strong>;
     if ((p.startsWith("_") && p.endsWith("_") && p.length > 2) || (p.startsWith("*") && p.endsWith("*") && p.length > 2))
       return <em key={i}>{p.slice(1, -1)}</em>;

@@ -32,7 +32,7 @@ async function handlePOST(req: Request) {
     // Router picks the provider; failover is possible until the first token arrives.
     const stream = await getRouter().streamText({
       task: "coach",
-      system: coachSystemPrompt(body.profile, body.context, body.focus),
+      system: coachSystemPrompt(body.profile, body.context, body.focus, msgs.filter((m) => m.role === "user").slice(-2).map((m) => m.content).join(" ")),
       messages: msgs,
       tier: "balanced",
       effort: "low",

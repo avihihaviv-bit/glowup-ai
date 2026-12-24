@@ -1,6 +1,7 @@
 import "server-only";
 import type Anthropic from "@anthropic-ai/sdk";
 import { getRouter, type Part, type Tier } from "./router";
+import { kbContext, searchKB } from "@/lib/kb";
 import type { z } from "zod";
 import {
   ConcernAnalysisSchema,
@@ -207,7 +208,20 @@ ${profileText(profile)}
   return parseWith(DailyTasksSchema, system, [{ type: "text", text: prompt }], "low", { task: "daily-tasks" });
 }
 
-export function coachSystemPrompt(profile: unknown, context: string, focus?: string) {
+/** The app's own checked tips and trend verdicts most relevant to the question, for the coach to build on. */
+export function coachKnowledge(question: string) {
+  const hits = searchKB(question, 6);
+  if (!hits.length) return "";
+  return `
+ידע מאומת מהאפליקציה (טיפים ובדיקות טרנדים שנבדקו מול מקורות). השתמש בו כבסיס לתשובה:
+- אם יש כאן בדיקת טרנד שמתאימה לשאלה, התשובה חייבת להתאים לפסיקה שלה. "מסוכן, לא לעשות" = להזהיר ולהציע את החלופה הבטוחה. "לא מוכח" או "זמני" = לומר זאת בכנות.
+- כשאתה נשען על פריט, ציין את שם הארגון של המקור בסוגריים, למשל (NHS). אל תמציא מקורות, קישורים או מחקרים שלא מופיעים כאן.
+- אם הידע לא מכסה את השאלה, ענה מהידע הכללי שלך באותם כללי בטיחות.
+${kbContext(hits)}
+`;
+}
+
+export function coachSystemPrompt(profile: unknown, context: string, focus?: string, question = "") {
   return `אתה GLOWUP AI Coach — מאמן אישי חם, חכם ומקצועי לשיפור טיפוח, שיער, סטייל, יציבה, כושר, שינה וביטחון עצמי.
 ${SAFETY_RULES}
 סגנון תשובה:
@@ -220,7 +234,7 @@ ${SAFETY_RULES}
 
 ${profileText(profile)}
 נתוני התקדמות עדכניים: ${context}
-${focus ? `\nהשיחה הזו עוסקת בדאגה אישית אחת של המשתמש. התייחסו אליה ספציפית, ואל תניחו שהיא פגם רק כי המשתמש לא אוהב אותה:\n${focus}\n` : ""}${langRule(profile)}`;
+${coachKnowledge(`${question} ${focus ?? ""}`)}${focus ? `\nהשיחה הזו עוסקת בדאגה אישית אחת של המשתמש. התייחסו אליה ספציפית, ואל תניחו שהיא פגם רק כי המשתמש לא אוהב אותה:\n${focus}\n` : ""}${langRule(profile)}`;
 }
 
 const CONCERN_SYSTEM = `אתה GLOWUP AI — מאמן תומך ומקצועי. המשתמש תיאר דאגה אישית, ואתה מנתח אותה בנפרד.
