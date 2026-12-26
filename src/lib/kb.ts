@@ -109,7 +109,12 @@ function docs(): Doc[] {
 }
 
 /** Long terms match inside words (״שינה״ in ״בשינה״). Short ones (״גב״) only as a whole word, maybe with a prefix letter, so they skip ״גבות״. */
+/** Words that look like prefix + term but mean something else (״מגבות״ is towels, not ״גבות״ eyebrows). */
+const FALSE_FRIENDS: Record<string, string[]> = { גבות: ["מגבות", "מגבת"], גב: ["מגב"], עור: ["בעורף"], ריח: ["בריח"] };
+
 function has(text: string, term: string) {
+  const ff = FALSE_FRIENDS[term];
+  if (ff) text = ff.reduce((t, w) => t.split(w).join(" "), text);
   if (term.length > 4 || term.includes(" ")) return text.includes(term);
   const padded = ` ${text} `;
   // Up to 4 letters: the word must start with it (after at most one prefix letter); short ones must be the whole word.
@@ -196,4 +201,42 @@ export function kbAnswer(hits: KBHit[]): string | null {
     }
   }
   return lines.join("\n").trim();
+}
+
+/** Steps, tasks and checked verdicts for a free-text concern, from the knowledge base. Used by the concerns demo. */
+export function kbConcern(text: string) {
+  const hits = searchKB(text, 8);
+  const trends = hits.filter((h): h is Extract<KBHit, { kind: "trend" }> => h.kind === "trend").slice(0, 2).map((h) => h.trend);
+  const tips = hits.filter((h): h is Extract<KBHit, { kind: "tip" }> => h.kind === "tip").map((h) => h.tip);
+  const cite = (key?: SourceKey) => (src(key) ? ` (${src(key)!.org})` : "");
+  return {
+    count: hits.length,
+    steps: tips.slice(0, 4).map((t) => ({ title: t.title, how: `${t.description}${t.warning ? ` ⚠️ ${t.warning}` : ""}${cite(t.source)}`, minutes: t.minutes })),
+    tasks: tips.filter((t) => t.minutes > 0 && !t.warning).slice(0, 2).map((t) => ({ title: t.title, how: t.description, minutes: t.minutes })),
+    verdicts: trends.map((t) => `${t.title}: ${VERDICT[t.verdict].label}. ${t.why.split(". ")[0]}.${t.warning ? ` ⚠️ ${t.warning}` : ""}${cite(t.source)}`),
+    seeDoctor: hits.some((h) => (h.kind === "tip" ? `${h.tip.title} ${h.tip.warning ?? ""}` : h.trend.warning ?? "").includes("רופא")),
+  };
+}
+
+/** Relevance of each tip in a list to a query (same matching as the coach search). Missing = no match. */
+export function rankTips(query: string, list: Tip[]): Map<string, number> {
+  const terms = expand(query);
+  const out = new Map<string, number>();
+  if (!terms.length) return out;
+  for (const t of list) {
+    const title = normalize(t.title);
+    const topic = normalize(`${TIP_CATEGORY[t.category] ?? ""} ${t.subcategory} ${t.products.join(" ")}`);
+    const body = normalize(`${t.description} ${t.warning ?? ""}`);
+    let s = 0;
+    for (const { term, w } of terms) {
+      if (has(title, term)) s += 3 * w * idf(term);
+      else if (has(topic, term)) s += 2 * w * idf(term);
+      else if (has(body, term)) s += w * idf(term);
+    }
+    if (s > 0) out.set(t.id, s);
+  }
+  // Drop the weak tail (a synonym only in the body) when there are strong matches.
+  const top = Math.max(0, ...out.values());
+  for (const [id, v] of out) if (v < top * 0.25) out.delete(id);
+  return out;
 }

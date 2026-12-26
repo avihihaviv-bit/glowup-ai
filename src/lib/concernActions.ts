@@ -6,6 +6,7 @@ import { blobToBase64, getImage } from "./images";
 import { ApiError, fetchStatus, postJSON, profileContext } from "./api";
 import { useStore } from "./store";
 import { dateKey } from "./utils";
+import { kbConcern } from "./kb";
 
 /** Analyze (or re-analyze) one concern. Real AI when configured; otherwise labeled category-level guidance. */
 export async function analyzeConcernById(id: string, opts: { sendImage?: boolean } = {}) {
@@ -16,14 +17,23 @@ export async function analyzeConcernById(id: string, opts: { sendImage?: boolean
 
   const demo = (reason?: string) => {
     const guide = CATEGORY_GUIDE[concern.category] ?? CATEGORY_GUIDE.other;
+    // Match the user's own words against the checked tips and trend verdicts, then fill in with the category guide.
+    const kb = kbConcern(`${concern.title} ${concern.description}`);
+    const seen = new Set(kb.steps.map((x) => x.title));
+    const found = kb.count
+      ? ` חיפשנו את המילים שכתבת בספריית הטיפים ובבדיקות הטרנדים, ומצאנו ${kb.count} פריטים קשורים. הם מופיעים ראשונים בצעדים.`
+      : " לא נמצאו טיפים שמתאימים בדיוק למילים שכתבת, אז זו הכוונה כללית לקטגוריה.";
     const data: ConcernAnalysisAI = {
-      understanding: reason
-        ? `ה-AI לא היה זמין כרגע (${reason}), אז זו הכוונה כללית לקטגוריה. אפשר לנתח שוב בעוד כמה דקות.`
-        : concern.description
-          ? `כתבת: "${concern.description.slice(0, 200)}". במצב דמו המערכת לא מבינה את הטקסט, והתוכן שלהלן הוא הכוונה כללית לקטגוריה.`
-          : `"${concern.title}": הכוונה כללית לקטגוריה (מצב דמו).`,
-      supportiveNote: "הצעד הראשון כבר נעשה: שמת לב למה שחשוב לך.",
       ...guide,
+      understanding: reason
+        ? `ה-AI לא היה זמין כרגע (${reason}).${found} אפשר לנתח שוב בעוד כמה דקות.`
+        : `${concern.description ? `כתבת: "${concern.description.slice(0, 200)}".` : `"${concern.title}".`}${found} זה לא ניתוח AI אישי.`,
+      supportiveNote: "הצעד הראשון כבר נעשה: שמת לב למה שחשוב לך.",
+      realisticOutlook: kb.verdicts.length ? `מה שבדקנו בנושא: ${kb.verdicts.join(" ")}\n\n${guide.realisticOutlook}` : guide.realisticOutlook,
+      steps: [...kb.steps, ...guide.steps.filter((x) => !seen.has(x.title))].slice(0, 6),
+      dailyTasks: [...kb.tasks, ...guide.dailyTasks.filter((x) => !kb.tasks.some((k) => k.title === x.title))].slice(0, 3),
+      videoQueries: [...new Set([`${concern.title} טיפים`, ...guide.videoQueries])].slice(0, 3),
+      seeProfessional: kb.seeDoctor && !guide.seeProfessional.recommended ? { ...guide.seeProfessional, recommended: true } : guide.seeProfessional,
     };
     useStore.getState().updateConcern(id, { analysis: { source: "demo", date: dateKey(), data } });
   };

@@ -12,6 +12,7 @@ import { cn, dateKey, heDate, queryParam, uid, now } from "@/lib/utils";
 import { Badge, Button, Card, EmptyState, ErrorBox, Modal, PageHeader, SectionTitle, Select, Spinner, Textarea } from "@/components/ui";
 import { ConcernForm, type ConcernDraft } from "@/components/ConcernForm";
 import { StoredImage } from "@/components/StoredImage";
+import { demoCoachReply } from "@/lib/demo";
 import { Markdown } from "@/components/tasks";
 import { TrendArea } from "@/components/charts";
 
@@ -387,11 +388,19 @@ function FollowUp({ concern, aiEnabled }: { concern: Concern; aiEnabled: boolean
 
   async function send() {
     const content = input.trim();
-    if (!content || streaming || !aiEnabled) return;
+    if (!content || streaming) return;
     setInput("");
     setErr(null);
     add(concern.id, { id: uid("m"), role: "user", content, ts: now() });
     const replyId = uid("m");
+    if (!aiEnabled) {
+      // Demo: answer from the checked tips and trend verdicts, keyed by the question and the concern itself.
+      setStreaming(true);
+      await new Promise((r) => setTimeout(r, 400));
+      add(concern.id, { id: replyId, role: "assistant", content: demoCoachReply(`${content} ${concern.title}`), ts: now() });
+      setStreaming(false);
+      return;
+    }
     add(concern.id, { id: replyId, role: "assistant", content: "", ts: now() });
     const history = [...(useStore.getState().concerns.find((c) => c.id === concern.id)?.thread ?? [])]
       .filter((m) => m.id !== replyId && m.content)
@@ -438,7 +447,6 @@ function FollowUp({ concern, aiEnabled }: { concern: Concern; aiEnabled: boolean
             }
           }}
           placeholder={t("concerns.askPh")}
-          disabled={!aiEnabled}
           className="h-11 min-h-11! flex-1 py-2.5"
           maxLength={1500}
         />
@@ -447,7 +455,7 @@ function FollowUp({ concern, aiEnabled }: { concern: Concern; aiEnabled: boolean
             <Square className="size-4" />
           </Button>
         ) : (
-          <Button type="button" className="size-11 p-0" disabled={!input.trim() || !aiEnabled} onClick={send} aria-label="Send">
+          <Button type="button" className="size-11 p-0" disabled={!input.trim()} onClick={send} aria-label="Send">
             <Send className="size-4 rtl:-scale-x-100" />
           </Button>
         )}

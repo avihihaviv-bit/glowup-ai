@@ -145,3 +145,17 @@ describe("coach knowledge search", () => {
     assert.match(kbAnswer(hits) ?? "", /\]\(https:\/\//);
   });
 });
+
+import { kbConcern } from "../../src/lib/kb";
+describe("concerns demo from the knowledge base", () => {
+  test("a concern's own words bring matching steps and checked verdicts", () => {
+    const r = kbConcern("נפיחות בבטן אחרי אוכל");
+    assert.ok(r.count > 0);
+    assert.ok(r.steps.some((s) => /נפיחות|Debloat/.test(s.title)), JSON.stringify(r.steps.map((s) => s.title)));
+    const lash = kbConcern("רוצה לגדל ריסים עם שמן קיק");
+    assert.ok(lash.verdicts.some((v) => v.includes("שמן קיק") && v.includes("לא מוכח")), lash.verdicts.join(" | "));
+  });
+  test("unrelated text gives nothing to add", () => {
+    assert.equal(kbConcern("capital of France xyzzy").count, 0);
+  });
+});

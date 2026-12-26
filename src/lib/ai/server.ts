@@ -204,21 +204,30 @@ export async function generateDailyTasks(profile: unknown, context: string, requ
 ${profileText(profile)}
 מצב התקדמות: ${context}
 בקשת המשתמש: ${request || "משימות מאוזנות להיום"}
-לכל משימה: כותרת, קטגוריה, דקות, how (איך בדיוק), why (למה).`;
+לכל משימה: כותרת, קטגוריה, דקות, how (איך בדיוק), why (למה).
+${request ? knowledgeBlock(request, 5) : ""}`;
   return parseWith(DailyTasksSchema, system, [{ type: "text", text: prompt }], "low", { task: "daily-tasks" });
 }
 
-/** The app's own checked tips and trend verdicts most relevant to the question, for the coach to build on. */
-export function coachKnowledge(question: string) {
-  const hits = searchKB(question, 6);
+/**
+ * The app's own checked tips and trend verdicts most relevant to a question, as a prompt block.
+ * Used by every text AI feature, so the AI agrees with what the app already checked.
+ */
+export function knowledgeBlock(question: string, limit = 6) {
+  const hits = searchKB(question, limit);
   if (!hits.length) return "";
   return `
-ידע מאומת מהאפליקציה (טיפים ובדיקות טרנדים שנבדקו מול מקורות). השתמש בו כבסיס לתשובה:
-- אם יש כאן בדיקת טרנד שמתאימה לשאלה, התשובה חייבת להתאים לפסיקה שלה. "מסוכן, לא לעשות" = להזהיר ולהציע את החלופה הבטוחה. "לא מוכח" או "זמני" = לומר זאת בכנות.
+ידע מאומת מהאפליקציה (טיפים ובדיקות טרנדים שנבדקו מול מקורות). השתמש בו כבסיס:
+- אם יש כאן בדיקת טרנד שמתאימה לנושא, ההמלצה חייבת להתאים לפסיקה שלה. "מסוכן, לא לעשות" = להזהיר ולהציע את החלופה הבטוחה. "לא מוכח" או "זמני" = לומר זאת בכנות.
 - כשאתה נשען על פריט, ציין את שם הארגון של המקור בסוגריים, למשל (NHS). אל תמציא מקורות, קישורים או מחקרים שלא מופיעים כאן.
-- אם הידע לא מכסה את השאלה, ענה מהידע הכללי שלך באותם כללי בטיחות.
+- אם הידע לא מכסה את הנושא, השתמש בידע הכללי שלך באותם כללי בטיחות.
 ${kbContext(hits)}
 `;
+}
+
+/** Kept for the coach: same block, keyed by the user's latest messages. */
+export function coachKnowledge(question: string) {
+  return knowledgeBlock(question, 6);
 }
 
 export function coachSystemPrompt(profile: unknown, context: string, focus?: string, question = "") {
@@ -264,7 +273,8 @@ export async function analyzeConcern(input: {
 קטגוריה: ${input.category}
 תיאור המשתמש: ${input.description || "(לא נוסף תיאור)"}
 ${profileText(input.profile)}
-${input.image ? "צורפה תמונה. התייחסו רק למה שבאמת נראה, ואל תאבחנו." : "לא צורפה תמונה, ולכן אל תתארו מראה."}`,
+${input.image ? "צורפה תמונה. התייחסו רק למה שבאמת נראה, ואל תאבחנו." : "לא צורפה תמונה, ולכן אל תתארו מראה."}
+${knowledgeBlock(`${input.title} ${input.description}`, 6)}`,
   });
   return parseWith(ConcernAnalysisSchema, CONCERN_SYSTEM + langRule(input.profile), content, "medium", { task: "concern" });
 }
@@ -345,13 +355,21 @@ const MODULE_RULES: Record<string, string> = {
   products: "מוצרים: רק סוגי מוצרים, בלי שמות מותגים, מחירים, זמינות או ביקורות.",
 };
 
+/** Search words for each module, so the right checked tips reach its advice. */
+const MODULE_TOPIC: Record<string, string> = {
+  sleep: "שינה", nutrition: "תזונה חלבון ארוחה", hydration: "מים שתייה", fitness: "כושר אימון שריר", posture: "יציבה",
+  stress: "סטרס רוגע", vitamins: "ויטמין תוספים", hygiene: "היגיינה ריח זיעה", style: "סטייל בגדים", confidence: "ביטחון",
+  habits: "הרגלים עקביות", products: "מוצרים טיפוח",
+};
+
 export async function moduleAdvice(input: { module: string; question?: string; context: string; profile?: unknown }) {
   const system = `אתה GLOWUP AI, מאמן שיפור אישי. אתה נותן המלצות קצרות, אישיות ומעשיות למודול "${input.module}", על בסיס הנתונים שהמשתמש תיעד. הנתונים כוללים גם מידע ממודולים אחרים (שינה, אימונים, סטרס, תזונה, אירועים) והשתמש בו כשזה רלוונטי.
 ${SAFETY_RULES}
 ${MODULE_RULES[input.module] ?? ""}
 - אל תמציא נתונים שלא הופיעו. אם חסר מידע, אמור מה כדאי לתעד.
 - productTypes: סוגי מוצרים כלליים בלבד.${langRule(input.profile)}`;
-  const text = `נתוני המשתמש:\n${input.context}\n${profileText(input.profile)}\n${input.question ? `שאלת המשתמש: ${input.question}` : "תן את ההמלצה האישית להיום ולשבוע הקרוב."}`;
+  const text = `נתוני המשתמש:\n${input.context}\n${profileText(input.profile)}\n${input.question ? `שאלת המשתמש: ${input.question}` : "תן את ההמלצה האישית להיום ולשבוע הקרוב."}
+${knowledgeBlock(`${MODULE_TOPIC[input.module] ?? input.module} ${input.question ?? ""}`, 5)}`;
   return parseWith(ModuleAdviceSchema, system, [{ type: "text", text }], "low", { task: `module-${input.module}`, tier: "balanced" });
 }
 

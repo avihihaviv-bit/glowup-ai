@@ -1,6 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { Library, Search, X, SlidersHorizontal } from "lucide-react";
+import { rankTips } from "@/lib/kb";
 import { DAILY_TIPS, EVIDENCE_LABEL, OUTING_TIPS, TIP_CATEGORY, type Evidence } from "@/data/tips";
 import { useStore } from "@/lib/store";
 import { Button, Card, EmptyState, Input, PageHeader, Segmented, Select } from "@/components/ui";
@@ -30,7 +31,9 @@ export default function TipsPage() {
 
   const list = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    return source.filter((t) => {
+    // Ranked search: Hebrew prefixes, Hebrew/English synonyms, rare words first. Plain text matches still count.
+    const rank = needle ? rankTips(needle, source) : null;
+    const found = source.filter((t) => {
       if (view === "favorites" && !favorites.includes(t.id)) return false;
       if (view === "done" && !(done[t.id]?.length)) return false;
       if (view === "hidden" ? !hidden.includes(t.id) : hidden.includes(t.id)) return false;
@@ -41,9 +44,10 @@ export default function TipsPage() {
       if (ev !== "any" && t.evidence !== ev) return false;
       if (prod === "none" && t.products.length) return false;
       if (prod === "some" && !t.products.length) return false;
-      if (needle && !`${t.title} ${t.description} ${t.subcategory} ${t.products.join(" ")}`.toLowerCase().includes(needle)) return false;
+      if (needle && !rank!.has(t.id) && !`${t.title} ${t.description} ${t.subcategory} ${t.products.join(" ")}`.toLowerCase().includes(needle)) return false;
       return true;
     });
+    return rank ? found.sort((a, b) => (rank.get(b.id) ?? 0) - (rank.get(a.id) ?? 0)) : found;
   }, [source, view, favorites, done, hidden, cat, time, diff, imp, ev, prod, q]);
 
   const reset = () => {

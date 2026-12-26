@@ -1,5 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
+import { RelatedTips } from "./RelatedTips";
 import { motion } from "motion/react";
 import { Camera, Check, Copy, Glasses, History, Lightbulb, ListChecks, Scissors, Sparkles, Trash2, X, AlertTriangle, Plus } from "lucide-react";
 import type { FaceAnalysis, HairAnalysis, SkinRoutine, StyleAnalysis } from "@/lib/schemas";
@@ -185,6 +186,7 @@ export function FaceResult({ r, source, fallback }: { r: FaceAnalysis; source: "
         </Card>
       </div>
       <ActionPlan items={r.actionPlan} />
+      <RelatedTips query="גבות זקן גילוח" />
     </motion.div>
   );
 }
@@ -272,6 +274,7 @@ export function HairResult({ r, source, fallback }: { r: HairAnalysis; source: "
           </div>
         </Card>
       </div>
+      <RelatedTips query={`שיער ${r.texture} ${r.frizzDryness ?? ""} תספורת`} />
     </motion.div>
   );
 }
@@ -362,6 +365,7 @@ export function StyleResult({ r, source, fallback }: { r: StyleAnalysis; source:
           ))}
         </div>
       </Card>
+      <RelatedTips query="סטייל בגדים לבוש במידה נעליים" />
     </motion.div>
   );
 }
@@ -426,6 +430,7 @@ export function SkinResult({ r, source, fallback }: { r: SkinRoutine; source: "a
         <List items={r.tips} icon="•" />
       </Card>
       <div className="rounded-xl border border-line bg-surface-2 p-4 text-sm text-muted">{r.dermatologistNote}</div>
+      <RelatedTips query="עור ניקוי עדין קרם לחות קרם הגנה פצעונים" />
     </motion.div>
   );
 }
