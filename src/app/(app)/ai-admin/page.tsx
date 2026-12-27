@@ -52,6 +52,7 @@ interface Snapshot {
   providers: ProviderView[];
   logs: LogView[];
   adminTokenRequired: boolean;
+  actionsLocked?: boolean;
 }
 
 const STATUS: Record<Status, { label: string; tone: "green" | "accent" | "warn" | "danger" | "default" }> = {
@@ -108,7 +109,8 @@ export default function AIAdminPage() {
     try {
       const r = await fetch("/api/ai/router", { method: "POST", headers: { "Content-Type": "application/json", "x-admin-token": readToken() }, body: JSON.stringify({ action, provider }) });
       const d = await r.json();
-      setMsg((m) => ({ ...m, [provider]: action === "reset" ? "המצב אופס." : d.ok ? `✓ עובד (${d.latencyMs}ms${d.model ? ` · ${d.model}` : ""})` : `✗ ${d.error ?? "נכשל"}` }));
+      const text = !r.ok && d.error ? `✗ ${d.error}` : action === "reset" ? "המצב אופס." : d.ok ? `✓ עובד (${d.latencyMs}ms${d.model ? ` · ${d.model}` : ""})` : `✗ ${d.error ?? "נכשל"}`;
+      setMsg((m) => ({ ...m, [provider]: text }));
       await load();
     } finally {
       setBusy(null);
@@ -150,6 +152,15 @@ export default function AIAdminPage() {
 
       {state === "ok" && data && (
         <>
+          {data.actionsLocked && (
+            <Card className="flex items-start gap-3 border-warn/30 bg-warn/10 text-sm">
+              <KeyRound className="mt-0.5 size-4 shrink-0 text-warn" />
+              <div>
+                <div className="font-semibold">פעולות הניהול נעולות</div>
+                <p className="mt-1 text-muted">אפשר לצפות בנתונים, אבל בדיקת חיבור ואיפוס דורשים קוד מנהל. הגדירו AI_ADMIN_TOKEN ב-Vercel (בהגדרות הפרויקט, תחת Environment Variables) ופרסו מחדש.</p>
+              </div>
+            </Card>
+          )}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Stat label="ספק פעיל עכשיו" value={data.providers.find((p) => p.id === data.active)?.label ?? "אין"} tone={data.active ? "green" : "danger"} />
             <Stat label="ספק ראשי" value={data.providers.find((p) => p.id === data.primary)?.label ?? "—"} />
@@ -232,8 +243,8 @@ export default function AIAdminPage() {
                         </p>
                       )}
                       <div className="flex flex-wrap items-center gap-2">
-                        <Button size="sm" variant="secondary" icon={<PlayCircle className="size-4" />} loading={busy === `test:${p.id}`} onClick={() => act(p.id, "test")}>בדיקת חיבור</Button>
-                        <Button size="sm" variant="ghost" icon={<RotateCcw className="size-4" />} loading={busy === `reset:${p.id}`} onClick={() => act(p.id, "reset")}>איפוס מצב</Button>
+                        <Button size="sm" variant="secondary" icon={<PlayCircle className="size-4" />} loading={busy === `test:${p.id}`} disabled={data.actionsLocked} onClick={() => act(p.id, "test")}>בדיקת חיבור</Button>
+                        <Button size="sm" variant="ghost" icon={<RotateCcw className="size-4" />} loading={busy === `reset:${p.id}`} disabled={data.actionsLocked} onClick={() => act(p.id, "reset")}>איפוס מצב</Button>
                         {msg[p.id] && <span className="text-xs text-muted">{msg[p.id]}</span>}
                       </div>
                     </>

@@ -5,7 +5,7 @@ import { getRouter, RouterError } from "@/lib/ai/router";
 
 /**
  * Admin endpoint for the AI router. Returns counters and health only: never keys, prompts or responses.
- * If AI_ADMIN_TOKEN is set, every call must send it in the x-admin-token header.
+ * If AI_ADMIN_TOKEN is set, every call must send it in the x-admin-token header. Without it, production actions are locked.
  */
 function authorized(req: Request) {
   const token = process.env.AI_ADMIN_TOKEN;
@@ -18,10 +18,18 @@ function authorized(req: Request) {
 
 const deny = () => Response.json({ error: "נדרש קוד מנהל (AI_ADMIN_TOKEN)." }, { status: 401 });
 
+/**
+ * Actions (a provider test is a real, paid request; reset clears failure protection) need an admin code.
+ * In production without AI_ADMIN_TOKEN they are locked; stats stay readable. Local development stays open.
+ */
+const actionsLocked = () => !process.env.AI_ADMIN_TOKEN && process.env.NODE_ENV === "production";
+const locked = () =>
+  Response.json({ error: "פעולות ניהול נעולות. כדי להפעיל אותן, הגדירו AI_ADMIN_TOKEN ב-Vercel (Environment Variables) ופרסו מחדש." }, { status: 403 });
+
 export async function GET(req: Request) {
   await connection();
   if (!authorized(req)) return deny();
-  return Response.json({ ...getRouter().snapshot(), adminTokenRequired: Boolean(process.env.AI_ADMIN_TOKEN) }, { headers: { "Cache-Control": "no-store" } });
+  return Response.json({ ...getRouter().snapshot(), adminTokenRequired: Boolean(process.env.AI_ADMIN_TOKEN), actionsLocked: actionsLocked() }, { headers: { "Cache-Control": "no-store" } });
 }
 
 const Body = z.discriminatedUnion("action", [
@@ -32,6 +40,7 @@ const Body = z.discriminatedUnion("action", [
 const lastTest = new Map<string, number>();
 
 export async function POST(req: Request) {
+  if (actionsLocked()) return locked();
   if (!authorized(req)) return deny();
   let body: z.infer<typeof Body>;
   try {
