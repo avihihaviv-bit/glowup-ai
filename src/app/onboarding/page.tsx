@@ -11,7 +11,7 @@ import { useT, useLang } from "@/lib/i18n";
 import { analyzeConcernById, newConcern } from "@/lib/concernActions";
 import { Button, Card, Chip, Field, Input, Modal, Select } from "@/components/ui";
 import { ConcernForm } from "@/components/ConcernForm";
-import { cn, uid } from "@/lib/utils";
+import { cn, dateKey, exactAge, uid } from "@/lib/utils";
 
 const GOALS: { id: Goal; icon: LucideIcon }[] = [
   { id: "grooming", icon: Sparkles },
@@ -35,16 +35,6 @@ const SCANS = [
   { id: "posture", href: "/fitness", ready: true },
   { id: "body", href: "/fitness", ready: false },
 ] as const;
-
-/** Exact age (years + months) from a yyyy-mm-dd date of birth. */
-export function exactAge(dob: string, now = new Date()) {
-  const [y, m, d] = dob.split("-").map(Number);
-  if (!y || !m || !d) return null;
-  let months = (now.getFullYear() - y) * 12 + (now.getMonth() + 1 - m);
-  if (now.getDate() < d) months -= 1;
-  if (months < 0) return null;
-  return { years: Math.floor(months / 12), months: months % 12 };
-}
 
 const IN_TO_CM = 2.54;
 
@@ -220,7 +210,7 @@ export default function Onboarding() {
                   <Input id="ob-name" value={name} onChange={(e) => setName(e.target.value)} placeholder={t("ob.personal.namePh")} maxLength={40} autoFocus />
                 </Field>
                 <Field label={t("ob.personal.dob")}>
-                  <Input id="ob-dob" type="date" value={dob} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setDob(e.target.value)} />
+                  <Input id="ob-dob" type="date" value={dob} max={dateKey()} onChange={(e) => setDob(e.target.value)} />
                 </Field>
                 {dob && (
                   <p className={cn("-mt-2 text-sm", dobValid ? "text-green" : "text-danger")} aria-live="polite">

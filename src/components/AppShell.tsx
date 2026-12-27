@@ -56,7 +56,7 @@ import { useStore, computeXP, computeStreak } from "@/lib/store";
 import { levelFor } from "@/lib/plan";
 import { useAIStatus } from "@/lib/api";
 import { useLang, useT } from "@/lib/i18n";
-import { cn, dateKey } from "@/lib/utils";
+import { cn, dateKey, exactAge } from "@/lib/utils";
 import { Avatar } from "./StoredImage";
 import { Modal } from "./ui";
 
@@ -154,6 +154,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (mounted && !profile) router.replace("/onboarding");
   }, [mounted, profile, router]);
+  // The saved age is a number from onboarding; keep it in step with the birth date as birthdays pass.
+  useEffect(() => {
+    if (!profile?.dob) return;
+    const years = exactAge(profile.dob)?.years;
+    if (years && years >= 10 && years <= 100 && years !== profile.age) useStore.getState().updateProfile({ age: years });
+  }, [profile?.dob, profile?.age]);
 
   if (!mounted || !profile) {
     return (

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { aiEnabled, coachSystemPrompt } from "@/lib/ai/server";
 import { getRouter } from "@/lib/ai/router";
-import { errorMessage, errorResponse, noAI } from "@/lib/ai/http";
+import { errorMessage, errorResponse, noAI, readJSON } from "@/lib/ai/http";
 import { ProfileContext } from "@/lib/schemas";
 import { withUserAI } from "@/lib/ai/userKeys";
 
@@ -21,7 +21,7 @@ async function handlePOST(req: Request) {
   if (!aiEnabled()) return noAI();
   let body: z.infer<typeof Body>;
   try {
-    body = Body.parse(await req.json());
+    body = Body.parse(await readJSON(req));
   } catch (err) {
     return errorResponse(err);
   }

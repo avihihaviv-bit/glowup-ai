@@ -159,3 +159,14 @@ describe("concerns demo from the knowledge base", () => {
     assert.equal(kbConcern("capital of France xyzzy").count, 0);
   });
 });
+
+import { exactAge } from "../../src/lib/utils";
+describe("age from date of birth", () => {
+  test("counts birthdays exactly", () => {
+    const now = new Date(2026, 2, 1); // 1 March 2026
+    assert.equal(exactAge("2013-03-02", now)?.years, 12);
+    assert.equal(exactAge("2013-03-01", now)?.years, 13);
+    assert.equal(exactAge("2027-01-01", now), null);
+    assert.equal(exactAge("bad", now), null);
+  });
+});

@@ -5,6 +5,7 @@ import { Settings, Download, Upload, Trash2, ImageOff, ShieldCheck, Sparkles, Fl
 import { useStore } from "@/lib/store";
 import { useAIStatus } from "@/lib/api";
 import { saveImage, deleteImage } from "@/lib/images";
+import { dateKey, exactAge } from "@/lib/utils";
 import { useT, useLang } from "@/lib/i18n";
 import type { Gender, Goal } from "@/lib/types";
 import { Badge, Button, Card, Chip, Field, Input, Modal, PageHeader, SectionTitle } from "@/components/ui";
@@ -23,6 +24,9 @@ export default function SettingsPage() {
   const router = useRouter();
   const [name, setName] = useState(profile.name);
   const [age, setAge] = useState(profile.age);
+  const [dob, setDob] = useState(profile.dob ?? "");
+  const dobAge = dob ? exactAge(dob)?.years : undefined;
+  const dobValid = !profile.dob || (dobAge !== undefined && dobAge >= 10 && dobAge <= 100);
   const [saved, setSaved] = useState(false);
   const [avatarModal, setAvatarModal] = useState(false);
   const [avatar, setAvatar] = useState<Blob | null>(null);
@@ -31,7 +35,13 @@ export default function SettingsPage() {
   const fileRef = useRef<HTMLInputElement>(null);
 
   function saveProfile() {
-    s.updateProfile({ name: name.trim() || profile.name, age: Math.min(100, Math.max(10, age)) });
+    if (!dobValid) return;
+    // With a birth date the age follows from it; without one (older profiles) the age is edited directly.
+    s.updateProfile(
+      profile.dob && dobAge !== undefined
+        ? { name: name.trim() || profile.name, dob, age: dobAge }
+        : { name: name.trim() || profile.name, age: Math.min(100, Math.max(10, age)) },
+    );
     setSaved(true);
     setTimeout(() => setSaved(false), 1500);
   }
@@ -93,9 +103,15 @@ export default function SettingsPage() {
             <Field label="שם">
               <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} />
             </Field>
-            <Field label="גיל">
-              <Input type="number" min={10} max={100} value={age} onChange={(e) => setAge(Number(e.target.value))} />
-            </Field>
+            {profile.dob ? (
+              <Field label={dobValid && dobAge !== undefined ? `תאריך לידה (גיל ${dobAge})` : "תאריך לידה"} hint={dobValid ? undefined : "נא להזין תאריך לידה תקין (גיל 10 עד 100)."}>
+                <Input type="date" value={dob} max={dateKey()} onChange={(e) => setDob(e.target.value)} />
+              </Field>
+            ) : (
+              <Field label="גיל">
+                <Input type="number" min={10} max={100} value={age} onChange={(e) => setAge(Number(e.target.value))} />
+              </Field>
+            )}
           </div>
           <Field label="מגדר (להתאמת שיער וסטייל)">
             <div className="flex flex-wrap gap-2">
@@ -127,7 +143,7 @@ export default function SettingsPage() {
           <Field label={`זמן יומי: ${profile.minutesPerDay} דק׳`} hint="שינוי יחול על תוכנית חדשה">
             <input type="range" min={10} max={90} step={5} value={profile.minutesPerDay} onChange={(e) => s.updateProfile({ minutesPerDay: Number(e.target.value) })} className="w-full" />
           </Field>
-          <Button onClick={saveProfile} icon={saved ? <Check className="size-4" /> : undefined}>
+          <Button onClick={saveProfile} disabled={!dobValid} icon={saved ? <Check className="size-4" /> : undefined}>
             {saved ? "נשמר" : "שמירת שינויים"}
           </Button>
         </Card>

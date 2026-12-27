@@ -10,7 +10,23 @@ let imageRunner: Promise<FL> | null = null;
 let videoRunner: Promise<FL> | null = null;
 let blendRunner: Promise<FL> | null = null;
 
+/**
+ * MediaPipe's WASM prints its own startup notes ("INFO: Created TensorFlow Lite XNNPACK delegate…") through
+ * console.error, which shows up as an error. Drop only those lines; real errors pass through unchanged.
+ */
+let quieted = false;
+function quietMediapipeInfo() {
+  if (quieted || typeof console === "undefined") return;
+  quieted = true;
+  const orig = console.error.bind(console);
+  console.error = (...args: unknown[]) => {
+    if (typeof args[0] === "string" && /^INFO: (Created TensorFlow Lite|Initialized TensorFlow Lite)/.test(args[0])) return;
+    orig(...args);
+  };
+}
+
 async function create(mode: "IMAGE" | "VIDEO", blendshapes = false): Promise<FL> {
+  quietMediapipeInfo();
   const { FaceLandmarker, FilesetResolver } = await import("@mediapipe/tasks-vision");
   const fileset = await FilesetResolver.forVisionTasks("/mediapipe/wasm");
   const opts = (delegate: "GPU" | "CPU") => ({

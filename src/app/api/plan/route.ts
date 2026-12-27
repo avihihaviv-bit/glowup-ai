@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { aiEnabled, generatePlan } from "@/lib/ai/server";
-import { errorResponse, noAI } from "@/lib/ai/http";
+import { errorResponse, noAI, readJSON } from "@/lib/ai/http";
 import { ProfileContext } from "@/lib/schemas";
 import { withUserAI } from "@/lib/ai/userKeys";
 
@@ -11,7 +11,7 @@ const Body = z.object({ profile: ProfileContext, context: z.string().max(4000).d
 async function handlePOST(req: Request) {
   if (!aiEnabled()) return noAI();
   try {
-    const { profile, context } = Body.parse(await req.json());
+    const { profile, context } = Body.parse(await readJSON(req));
     return Response.json({ source: "ai", plan: await generatePlan(profile, context) });
   } catch (err) {
     return errorResponse(err);

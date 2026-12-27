@@ -108,10 +108,10 @@ function docs(): Doc[] {
   return DOCS;
 }
 
-/** Long terms match inside words (״שינה״ in ״בשינה״). Short ones (״גב״) only as a whole word, maybe with a prefix letter, so they skip ״גבות״. */
 /** Words that look like prefix + term but mean something else (״מגבות״ is towels, not ״גבות״ eyebrows). */
 const FALSE_FRIENDS: Record<string, string[]> = { גבות: ["מגבות", "מגבת"], גב: ["מגב"], עור: ["בעורף"], ריח: ["בריח"] };
 
+/** Long terms match inside words (״שינה״ in ״בשינה״). Short ones (״גב״) only as a whole word, maybe with a prefix letter, so they skip ״גבות״. */
 function has(text: string, term: string) {
   const ff = FALSE_FRIENDS[term];
   if (ff) text = ff.reduce((t, w) => t.split(w).join(" "), text);

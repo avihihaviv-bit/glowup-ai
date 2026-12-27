@@ -4,7 +4,20 @@ import { ZodError } from "zod";
 import { AIError } from "./server";
 import { ProviderError, RouterError } from "./router";
 
+/** The request body was not valid JSON (the client's fault, not the server's). */
+export class BadBodyError extends Error {}
+
+/** req.json() that reports a malformed body as a 400, not as an unexpected server error. */
+export async function readJSON(req: Request): Promise<unknown> {
+  try {
+    return await req.json();
+  } catch {
+    throw new BadBodyError("invalid JSON body");
+  }
+}
+
 export function errorResponse(err: unknown) {
+  if (err instanceof BadBodyError) return Response.json({ error: "בקשה לא תקינה" }, { status: 400 });
   if (err instanceof ZodError) {
     return Response.json({ error: "בקשה לא תקינה", details: err.issues.slice(0, 3) }, { status: 400 });
   }

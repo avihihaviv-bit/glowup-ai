@@ -21,6 +21,16 @@ export function parseKey(key: string) {
   return new Date(y, m - 1, d);
 }
 
+/** Exact age (years + months) from a yyyy-mm-dd date of birth. */
+export function exactAge(dob: string, now = new Date()) {
+  const [y, m, d] = dob.split("-").map(Number);
+  if (!y || !m || !d) return null;
+  let months = (now.getFullYear() - y) * 12 + (now.getMonth() + 1 - m);
+  if (now.getDate() < d) months -= 1;
+  if (months < 0) return null;
+  return { years: Math.floor(months / 12), months: months % 12 };
+}
+
 export function addDays(key: string, n: number) {
   const d = parseKey(key);
   d.setDate(d.getDate() + n);

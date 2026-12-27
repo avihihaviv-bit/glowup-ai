@@ -116,7 +116,7 @@ export default function CoachPage() {
       <div className="hidden sm:block">
       <PageHeader
         title="מאמן AI אישי"
-        subtitle={ai.aiEnabled ? "שואל, מסביר, מתאים את התוכנית ויוצר משימות — לפי ההתקדמות שלך." : "מצב דמו: תשובות מוכנות לפי מילות מפתח (לא AI)."}
+        subtitle={ai.aiEnabled ? "שואל, מסביר, מתאים את התוכנית ויוצר משימות — לפי ההתקדמות שלך." : "מצב דמו: התשובות נבנות מהטיפים ובדיקות הטרנדים של האפליקציה (לא AI)."}
         icon={<MessageCircleHeart className="size-5" />}
         actions={
           <>

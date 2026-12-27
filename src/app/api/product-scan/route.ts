@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { aiEnabled, readProductLabel } from "@/lib/ai/server";
-import { errorResponse, noAI } from "@/lib/ai/http";
+import { errorResponse, noAI, readJSON } from "@/lib/ai/http";
 import { ProfileContext } from "@/lib/schemas";
 import { obfByBarcode } from "@/lib/obf";
 import { withUserAI } from "@/lib/ai/userKeys";
@@ -15,7 +15,7 @@ const Body = z.object({
 async function handlePOST(req: Request) {
   if (!aiEnabled()) return noAI();
   try {
-    const { image, profile } = Body.parse(await req.json());
+    const { image, profile } = Body.parse(await readJSON(req));
     const label = await readProductLabel(image, profile);
     let db = null;
     try {
