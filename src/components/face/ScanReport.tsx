@@ -1,9 +1,10 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { ChevronDown, Cpu, Sparkles, Trash2, Layers, IdCard, GitCompare } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { unpackLandmarks } from "@/lib/face/metrics";
-import { FACE_CATEGORIES, type FaceScanReport } from "@/lib/schemas";
+import { FACE_CATEGORIES } from "@/lib/faceCategories";
+import type { FaceScanReport } from "@/lib/schemas";
 import type { FaceScan } from "@/lib/types";
 import { FACE_SHAPE_INFO, type FaceShape } from "@/lib/knowledge";
 import { blobToBase64, getImage, prepareImage } from "@/lib/images";
@@ -12,9 +13,11 @@ import { useImageUrl } from "../StoredImage";
 import { cn, dateKey, heDate } from "@/lib/utils";
 import { Badge, Button, Card, ErrorBox, Modal, SectionTitle, Segmented, Spinner } from "../ui";
 import { LandmarkOverlay } from "./LandmarkOverlay";
-import { Face3D } from "./Face3D";
 import { FaceProfileCard } from "./FaceProfileCard";
 import { PhotoRatings } from "../PhotoRatings";
+
+/** three.js is heavy, so it loads only when the 3D view is opened. */
+const Face3D = lazy(() => import("./Face3D").then((m) => ({ default: m.Face3D })));
 
 const TITLES: Record<(typeof FACE_CATEGORIES)[number], string> = {
   faceShape: "צורת פנים",
@@ -242,7 +245,9 @@ export function ScanReport({ scan }: { scan: FaceScan }) {
               <div className="skeleton aspect-[3/4] rounded-3xl" />
             )
           ) : (
-            <Face3D points={points} aspect={scan.observations?.aspect ?? 0.75} />
+            <Suspense fallback={<Spinner label="טוען תצוגת תלת-ממד…" />}>
+              <Face3D points={points} aspect={scan.observations?.aspect ?? 0.75} />
+            </Suspense>
           )}
         </div>
 

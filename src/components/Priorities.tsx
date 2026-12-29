@@ -84,7 +84,7 @@ export function PrioritiesCard() {
               <span className="inline-flex items-center gap-1 text-xs text-dim">
                 <Clock className="size-3" /> {t("prio.minutes", { n: p.minutes })}
               </span>
-              <Link href={p.href} className="inline-flex min-h-10 items-center gap-1 text-sm text-accent">
+              <Link href={p.href} aria-label={title(p)} className="inline-flex min-h-10 min-w-10 items-center justify-end gap-1 text-sm text-accent">
                 <Arrow className="size-4" />
               </Link>
             </div>

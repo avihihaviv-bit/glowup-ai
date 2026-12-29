@@ -212,7 +212,7 @@ function LogoMark({ size = 36 }: { size?: number }) {
 function Logo({ compact }: { compact?: boolean }) {
   const t = useT();
   return (
-    <Link href="/" className="flex items-center gap-2.5">
+    <Link href="/" className="flex items-center gap-2.5" aria-label={`GLOWUP AI, ${t("nav.home")}`}>
       <LogoMark />
       {!compact && (
         <div className="leading-tight">

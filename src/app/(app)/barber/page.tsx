@@ -28,8 +28,8 @@ function BriefCard({ b, refEl }: { b: BarberBrief; refEl?: React.Ref<HTMLDivElem
   return (
     <div ref={refEl} dir="rtl" className="w-[340px] rounded-[26px] bg-[#f5f9ff] p-5 text-[#172b4d]">
       <div className="flex items-center justify-between">
-        <div className="text-[13px] font-extrabold" dir="ltr">GLOWUP <span className="text-[#2878f0]">AI</span></div>
-        <div className="text-[11px] text-[#72829b]">כרטיס לספר · {heDate(b.createdAt.slice(0, 10))}</div>
+        <div className="text-[13px] font-extrabold" dir="ltr">GLOWUP <span className="text-[#0f61dc]">AI</span></div>
+        <div className="text-[11px] text-[#5c6b82]">כרטיס לספר · {heDate(b.createdAt.slice(0, 10))}</div>
       </div>
       <div className="mt-3 text-xl font-extrabold">{b.cutName}</div>
       {url && (
@@ -39,7 +39,7 @@ function BriefCard({ b, refEl }: { b: BarberBrief; refEl?: React.Ref<HTMLDivElem
       <div className="mt-3 space-y-1.5">
         {rows.filter(([, v]) => v).map(([k, v]) => (
           <div key={k} className="flex justify-between gap-3 rounded-xl bg-white px-3 py-2 text-[12px] shadow-sm">
-            <span className="text-[#72829b]">{k}</span>
+            <span className="text-[#5c6b82]">{k}</span>
             <span className="text-end font-semibold">{v}</span>
           </div>
         ))}

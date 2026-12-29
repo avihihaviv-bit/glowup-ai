@@ -64,13 +64,13 @@ export function greeting() {
 }
 
 export const CATEGORY_META: Record<string, { label: string; color: string; emoji: string }> = {
-  skin: { label: "טיפוח עור", color: "#2878f0", emoji: "" },
+  skin: { label: "טיפוח עור", color: "#1068eb", emoji: "" },
   hair: { label: "שיער", color: "#174ea6", emoji: "" },
-  style: { label: "סטייל", color: "#3a8ee6", emoji: "" },
-  fitness: { label: "כושר", color: "#1f6fd1", emoji: "" },
-  posture: { label: "יציבה", color: "#4aa3e8", emoji: "" },
-  sleep: { label: "שינה", color: "#5b7fc4", emoji: "" },
-  nutrition: { label: "תזונה", color: "#2f86c9", emoji: "" },
+  style: { label: "סטייל", color: "#1a70cb", emoji: "" },
+  fitness: { label: "כושר", color: "#1f6ecf", emoji: "" },
+  posture: { label: "יציבה", color: "#1873ba", emoji: "" },
+  sleep: { label: "שינה", color: "#446dbc", emoji: "" },
+  nutrition: { label: "תזונה", color: "#2974af", emoji: "" },
   mindset: { label: "ביטחון ותודעה", color: "#4f6fa8", emoji: "" },
 };
 export const now = () => Date.now();

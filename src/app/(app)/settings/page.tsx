@@ -2,10 +2,11 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Settings, Download, Upload, Trash2, ImageOff, ShieldCheck, Sparkles, FlaskConical, Check } from "lucide-react";
-import { useStore } from "@/lib/store";
+import { initial, useStore } from "@/lib/store";
 import { useAIStatus } from "@/lib/api";
 import { saveImage, deleteImage } from "@/lib/images";
 import { dateKey, exactAge } from "@/lib/utils";
+import { buildBackup, parseBackup } from "@/lib/backup";
 import { useT, useLang } from "@/lib/i18n";
 import type { Gender, Goal } from "@/lib/types";
 import { Badge, Button, Card, Chip, Field, Input, Modal, PageHeader, SectionTitle } from "@/components/ui";
@@ -47,12 +48,11 @@ export default function SettingsPage() {
   }
 
   function exportData() {
-    const { profile, plan, completions, customTasks, checkins, workouts, analyses, favorites, haircuts, products, photos, coach, manualFaceShape, concerns, priorityPins, lang } = useStore.getState();
-    const data = { version: 1, exportedAt: new Date().toISOString(), note: "התמונות עצמן לא נכללות בייצוא (נשמרות רק במכשיר).", profile, plan, completions, customTasks, checkins, workouts, analyses, favorites, haircuts, products, photos, coach, manualFaceShape, concerns, priorityPins, lang };
+    const data = buildBackup(useStore.getState(), initial);
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `glowup-ai-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `glowup-ai-backup-${dateKey()}.json`;
     a.click();
     URL.revokeObjectURL(a.href);
   }
@@ -60,13 +60,15 @@ export default function SettingsPage() {
   async function importData(file?: File) {
     if (!file) return;
     try {
-      const data = JSON.parse(await file.text());
-      if (!data || typeof data !== "object" || !data.profile?.name) throw new Error();
-      const keys = ["profile", "plan", "completions", "customTasks", "checkins", "workouts", "analyses", "favorites", "haircuts", "products", "photos", "coach", "manualFaceShape", "concerns", "priorityPins", "lang"] as const;
-      const clean: Record<string, unknown> = {};
-      for (const k of keys) if (k in data) clean[k] = data[k];
-      s.importData(clean);
-      setImportMsg("הנתונים יובאו בהצלחה ✓");
+      const res = parseBackup(JSON.parse(await file.text()), initial);
+      if (!res) throw new Error();
+      s.importData(res.data);
+      // The form above holds its own copy; without this, saving it would write the old profile back.
+      const p = useStore.getState().profile!;
+      setName(p.name);
+      setAge(p.age);
+      setDob(p.dob ?? "");
+      setImportMsg(res.skipped.length ? `הנתונים יובאו. ${res.skipped.length} חלקים בקובץ היו פגומים ולכן דילגנו עליהם.` : "הנתונים יובאו בהצלחה ✓");
     } catch {
       setImportMsg("הקובץ אינו גיבוי תקין של GLOWUP AI.");
     }
@@ -257,7 +259,7 @@ export default function SettingsPage() {
       <Modal open={!!confirm} onClose={() => setConfirm(null)} title={confirm === "all" ? "למחוק את כל הנתונים?" : "למחוק את כל התמונות?"}>
         <p className="text-sm text-muted">
           {confirm === "all"
-            ? "הפרופיל, התוכנית, ההיסטוריה, השיחות וכל התמונות יימחקו לצמיתות מהמכשיר. לא ניתן לשחזר (אלא אם ייצאתם גיבוי)."
+            ? "הפרופיל, התוכנית, ההיסטוריה, השיחות, מפתחות ה-AI האישיים וכל התמונות יימחקו לצמיתות מהמכשיר. לא ניתן לשחזר (אלא אם ייצאתם גיבוי)."
             : "כל התמונות (פרופיל, ניתוחים, תספורות והתקדמות) יימחקו לצמיתות. שאר הנתונים יישמרו."}
         </p>
         <div className="mt-5 flex gap-2">
@@ -266,6 +268,8 @@ export default function SettingsPage() {
             className="flex-1"
             onClick={async () => {
               if (confirm === "all") {
+                // The personal AI keys live in a server-set cookie, so they need their own delete.
+                await fetch("/api/ai/keys", { method: "DELETE" }).catch(() => {});
                 await s.resetAll();
                 router.replace("/onboarding");
               } else {

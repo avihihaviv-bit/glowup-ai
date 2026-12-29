@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { FACE_CATEGORIES } from "./faceCategories";
 
 /* ---------- Shared pieces ---------- */
 
@@ -224,11 +225,6 @@ export type BodyRatings = z.infer<typeof BodyRatingsSchema>;
 export type PhotoRatings = FaceRatings | HairRatings | BodyRatings;
 
 /* ---------- Face scan report (no scores) ---------- */
-
-export const FACE_CATEGORIES = [
-  "faceShape", "proportions", "symmetry", "jawline", "chin", "cheekbones", "brows",
-  "eyeArea", "underEye", "nose", "lips", "skin", "facialPosture", "photoQuality",
-] as const;
 
 const FaceCard = z.object({
   observation: z.string().describe("What is visible in the photos, neutral wording"),

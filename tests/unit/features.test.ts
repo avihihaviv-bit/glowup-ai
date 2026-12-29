@@ -170,3 +170,33 @@ describe("age from date of birth", () => {
     assert.equal(exactAge("bad", now), null);
   });
 });
+
+import { buildBackup, parseBackup } from "../../src/lib/backup";
+import { initial } from "../../src/lib/store";
+describe("backup export and import", () => {
+  const profile = { name: "נועם", age: 13, dob: "2013-03-02", goals: ["skin"], minutesPerDay: 30, lifestyle: {}, units: "metric", growthSex: "", gender: "", budget: "low", skinType: "dry", fitnessLevel: "beginner", createdAt: "x" };
+  test("every saved field survives a round trip", () => {
+    const state = { ...initial, profile, sleepLog: { "2026-01-01": { hours: 8 } }, water: { "2026-01-01": [250] }, habits: [{ id: "h1" }], journal: [{ id: "j1" }], wardrobe: [{ id: "w1" }], tipFavorites: ["TS01"], cupMl: 300 };
+    const file = JSON.parse(JSON.stringify(buildBackup(state, initial)));
+    const res = parseBackup(file, initial)!;
+    assert.deepEqual(res.skipped, []);
+    const skip = ["theme", "sidebarCollapsed", "remindersFired", "advancedRatings"];
+    for (const k of Object.keys(initial)) if (!skip.includes(k)) assert.deepEqual(res.data[k], JSON.parse(JSON.stringify((state as Record<string, unknown>)[k])), k);
+  });
+  test("damaged fields are left out, not saved", () => {
+    const res = parseBackup({ profile, habits: "oops", water: { a: 5, b: [1] }, plan: { startDate: "2026-01-01" }, concerns: [null, { id: "c" }], sleepGoal: { bed: 5 }, lang: "xx" }, initial)!;
+    assert.deepEqual(res.skipped.sort(), ["habits", "lang", "plan"]);
+    assert.deepEqual(res.data.water, { b: [1] });
+    assert.deepEqual(res.data.concerns, [{ id: "c" }]);
+    assert.deepEqual(res.data.sleepGoal, initial.sleepGoal);
+  });
+  test("a file that isn't a backup is refused, and consent is never imported", () => {
+    for (const bad of [null, [], {}, { profile: {} }, { profile: { name: "x", age: "old" } }]) assert.equal(parseBackup(bad, initial), null);
+    assert.equal("advancedRatings" in parseBackup({ profile, advancedRatings: true }, initial)!.data, false);
+  });
+  test("an old backup (version 1) still imports", () => {
+    const res = parseBackup({ version: 1, profile, favorites: ["a"], manualFaceShape: "oval", lang: "he" }, initial)!;
+    assert.deepEqual(res.skipped, []);
+    assert.equal(res.data.manualFaceShape, "oval");
+  });
+});

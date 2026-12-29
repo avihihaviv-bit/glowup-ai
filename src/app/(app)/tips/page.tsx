@@ -25,6 +25,7 @@ export default function TipsPage() {
   const [prod, setProd] = useState("any");
   const [limit, setLimit] = useState(PAGE);
   const [showFilters, setShowFilters] = useState(false);
+  const filtered = q.trim() !== "" || cat !== "all" || [time, diff, imp, ev, prod].some((v) => v !== "any");
 
   const source = set === "daily" ? DAILY_TIPS : OUTING_TIPS;
   const cats = useMemo(() => [...new Set(source.map((t) => t.category))], [source]);
@@ -144,9 +145,11 @@ export default function TipsPage() {
         </div>
         <div className="flex items-center justify-between text-sm text-muted">
           <span>{list.length} טיפים</span>
-          <Button variant="ghost" size="sm" icon={<X className="size-4" />} onClick={reset}>
-            איפוס סינון
-          </Button>
+          {filtered && (
+            <Button variant="ghost" size="sm" icon={<X className="size-4" />} onClick={reset}>
+              איפוס סינון
+            </Button>
+          )}
         </div>
       </Card>
 

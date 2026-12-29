@@ -66,20 +66,20 @@ export function WeeklyReport() {
       <div className="overflow-x-auto">
         <div ref={ref} dir="rtl" className="min-w-[320px] rounded-[22px] bg-[#f5f9ff] p-4 text-[#172b4d]">
           <div className="flex items-center justify-between">
-            <div className="text-[13px] font-extrabold" dir="ltr">GLOWUP <span className="text-[#2878f0]">AI</span></div>
-            <div className="text-[11px] text-[#72829b]">{heDate(cur.days[0])} - {heDate(cur.days[6])}</div>
+            <div className="text-[13px] font-extrabold" dir="ltr">GLOWUP <span className="text-[#0f61dc]">AI</span></div>
+            <div className="text-[11px] text-[#5c6b82]">{heDate(cur.days[0])} - {heDate(cur.days[6])}</div>
           </div>
           <div className="mt-2 text-lg font-extrabold">{s.profile?.name}, השבוע שלך</div>
           <div className="mt-3 grid grid-cols-2 gap-2">
             {rows.map(([k, v, d]) => (
               <div key={k} className="rounded-2xl bg-white p-3 shadow-sm">
-                <div className="text-[11px] text-[#72829b]">{k}</div>
-                <div className="text-xl font-extrabold text-[#2878f0]">{v}</div>
-                {d && <div className="text-[10px] text-[#72829b]">{d}</div>}
+                <div className="text-[11px] text-[#5c6b82]">{k}</div>
+                <div className="text-xl font-extrabold text-[#0f61dc]">{v}</div>
+                {d && <div className="text-[10px] text-[#5c6b82]">{d}</div>}
               </div>
             ))}
           </div>
-          <p className="mt-3 text-[10px] text-[#72829b]">מבוסס רק על מה שתועד באפליקציה.</p>
+          <p className="mt-3 text-[10px] text-[#5c6b82]">מבוסס רק על מה שתועד באפליקציה.</p>
         </div>
       </div>
       {msg && <p className="mt-2 flex items-center gap-1 text-sm text-muted"><Check className="size-4 text-green" /> {msg}</p>}

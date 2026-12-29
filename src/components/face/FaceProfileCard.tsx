@@ -60,9 +60,9 @@ export function FaceProfileCard({ scan }: { scan: FaceScan }) {
         <div ref={ref} dir="rtl" className="mx-auto w-[360px] overflow-hidden rounded-[28px] bg-[#f5f9ff] p-5 font-sans text-[#172b4d]">
           <div className="flex items-center justify-between">
             <div className="text-[13px] font-extrabold tracking-wide" dir="ltr">
-              GLOWUP <span className="text-[#2878f0]">AI</span>
+              GLOWUP <span className="text-[#0f61dc]">AI</span>
             </div>
-            <div className="text-[11px] text-[#72829b]">סריקה · {heDate(scan.date)}</div>
+            <div className="text-[11px] text-[#5c6b82]">סריקה · {heDate(scan.date)}</div>
           </div>
           <div className="mt-4 flex items-center gap-4">
             <div className="size-24 shrink-0 overflow-hidden rounded-3xl border-4 border-white bg-[#dcebff] shadow-md">
@@ -72,7 +72,7 @@ export function FaceProfileCard({ scan }: { scan: FaceScan }) {
             <div>
               <div className="text-lg font-extrabold">{s.profile?.name}</div>
               <div className="mt-1 inline-block rounded-full bg-[#dcebff] px-2.5 py-0.5 text-[11px] font-semibold text-[#174ea6]">צורת פנים משוערת: {shape?.label}</div>
-              <div className="mt-1 text-[11px] text-[#72829b]">איכות תמונה: {q && q.issues.length === 0 ? "טובה" : "סבירה"}</div>
+              <div className="mt-1 text-[11px] text-[#5c6b82]">איכות תמונה: {q && q.issues.length === 0 ? "טובה" : "סבירה"}</div>
             </div>
           </div>
           <div className="mt-4 grid grid-cols-3 gap-2 text-center">
@@ -82,8 +82,8 @@ export function FaceProfileCard({ scan }: { scan: FaceScan }) {
               ["שגרת עור", hasSkin ? "פעילה" : "עדיין לא"],
             ].map(([k, v]) => (
               <div key={k} className="rounded-2xl bg-white p-2 shadow-sm">
-                <div className="text-base font-extrabold text-[#2878f0]">{v}</div>
-                <div className="text-[10px] text-[#72829b]">{k}</div>
+                <div className="text-base font-extrabold text-[#0f61dc]">{v}</div>
+                <div className="text-[10px] text-[#5c6b82]">{k}</div>
               </div>
             ))}
           </div>
@@ -108,7 +108,7 @@ export function FaceProfileCard({ scan }: { scan: FaceScan }) {
               ))}
             </div>
           ) : null}
-          <p className="mt-3 text-[9px] leading-4 text-[#72829b]">ניתוח מתמונה דו-ממדית. ללא דירוג מראה. נוצר ב-GLOWUP AI.</p>
+          <p className="mt-3 text-[9px] leading-4 text-[#5c6b82]">ניתוח מתמונה דו-ממדית. ללא דירוג מראה. נוצר ב-GLOWUP AI.</p>
         </div>
       </div>
       <div className="flex flex-wrap justify-center gap-2">

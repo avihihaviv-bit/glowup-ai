@@ -101,7 +101,7 @@ export default function AdvisorPage() {
             >
               <Icon className="size-5" />
               <span className="text-sm font-semibold">{c.title}</span>
-              <span className={cn("hidden text-[11px] sm:block", on ? "text-white/80" : "text-dim")}>{c.subtitle}</span>
+              <span className={cn("hidden text-[11px] sm:block", on ? "text-white/95" : "text-dim")}>{c.subtitle}</span>
             </button>
           );
         })}

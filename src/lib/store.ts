@@ -199,7 +199,8 @@ interface Actions {
   importData: (data: Partial<State>) => void;
 }
 
-const initial: State = {
+/** Every saved field with its empty value. Backup export/import is driven by this list. */
+export const initial: State = {
   profile: null,
   plan: null,
   completions: {},
